@@ -1,0 +1,12 @@
+{
+  "name": "yesno",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Prediction markets any site can host with one script tag. The host keeps 1% of every trade.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test experiments/"
+  }
+}

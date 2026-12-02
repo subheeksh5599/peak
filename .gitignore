@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+!.env.example
+RUNBOOK.md
+RESEARCH.md
+*.keypair.json
+id.json
+.DS_Store
