@@ -43,3 +43,16 @@ export function audit(accepted, historyPoints, hour) {
   const gap = Math.abs(accepted - p.players) / Math.max(accepted, p.players);
   return { hour, accepted, steamcharts: p.players, gap: Number(gap.toFixed(4)) };
 }
+
+/**
+ * The newest audited hour per app in a run of log lines, so a restarted
+ * keeper does not write the same audit line again.
+ */
+export function auditedFromLog(lines) {
+  const seen = new Map();
+  for (const l of lines) {
+    if (l?.event !== 'audit' || !Number.isInteger(l.appId) || !Number.isInteger(l.hour)) continue;
+    if (!(seen.get(l.appId) >= l.hour)) seen.set(l.appId, l.hour);
+  }
+  return seen;
+}

@@ -15,7 +15,8 @@
 
 import fs from 'node:fs';
 import { currentPlayers, topChart, history } from './steam.mjs';
-import { voteFor, needsVote, audit, SOURCES } from './sources.mjs';
+import { voteFor, needsVote, audit, auditedFromLog, SOURCES } from './sources.mjs';
+import { recent } from './logfile.mjs';
 import {
   connect, loadKeypair, readConfig, readMarkets, readPositions, vote, fill, settle,
   liquidateCall, statusName, clockHour,
@@ -47,7 +48,8 @@ const errText = (e) => {
   return (anchorLine ?? e?.message ?? String(e)).slice(0, 300);
 };
 
-const audited = new Map(); // appId -> last hour audited
+// appId -> last hour audited, seeded from the log so a restart does not repeat audit lines.
+const audited = auditedFromLog(recent(LOG, 2000));
 
 async function readSources(appId, chart) {
   const reads = { live: null, chart: null, history: null };

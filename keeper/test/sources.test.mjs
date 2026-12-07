@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { voteFor, needsVote, audit } from '../src/sources.mjs';
+import { voteFor, needsVote, audit, auditedFromLog } from '../src/sources.mjs';
 
 const H = 500_000; // a clock hour
 const at = (min) => H * 3_600_000 + min * 60_000;
@@ -34,4 +34,17 @@ test('the audit compares the accepted count with the independent hourly record',
   const pts = [{ t: at(-50), players: 900 }, { t: at(5), players: 1_050 }];
   assert.deepEqual(audit(1_000, pts, H), { hour: H, accepted: 1_000, steamcharts: 1_050, gap: 0.0476 });
   assert.deepEqual(audit(1_000, [], H), { hour: H, accepted: 1_000, steamcharts: null });
+});
+test('a restart reseeds the audited hours from the log, newest hour per app', () => {
+  const lines = [
+    { event: 'audit', appId: 730, hour: H - 2 },
+    { event: 'audit', appId: 730, hour: H - 1 },
+    { event: 'vote', appId: 570, hour: H },
+    { event: 'audit', appId: 570, hour: H - 1 },
+    { event: 'audit', appId: 730, hour: H - 3 }, // a late duplicate never lowers the mark
+    { event: 'audit', appId: '730', hour: H }, // malformed lines are ignored
+    null,
+  ];
+  assert.deepEqual([...auditedFromLog(lines)], [[730, H - 1], [570, H - 1]]);
+  assert.equal(auditedFromLog([]).size, 0);
 });
