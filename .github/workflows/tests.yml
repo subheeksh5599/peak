@@ -39,3 +39,24 @@ jobs:
       - name: rule tests against the compiled program
         run: cargo test -p peak --test rules
 
+  console:
+    name: console typecheck, unit tests, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci --no-audit --no-fund   # app/.npmrc sets legacy-peer-deps
+      - name: copy the program IDL into the console (gitignored)
+        run: node scripts/sync-idl.mjs
+      - run: npm run typecheck
+      - name: unit tests (format, refusalFrom; node type stripping)
+        run: npm test
+      - name: build (vite only; npm run build would publish into ../web)
+        run: npx vite build
