@@ -59,3 +59,19 @@ GitHub repository search on 2026-12-07 for `steam player count prediction market
 ## Not yet confirmed
 
 - That an oracle network's HTTP job can read Steam's API on devnet. Day-one check 3 in [DESIGN.md](DESIGN.md#9-day-one-checks).
+
+## First runs against the program (7 December 2026)
+
+Local validator running the same compiled program, with live Steam counts posted by the keepers:
+
+| Step | Result |
+|---|---|
+| Setup on the live chart | listed Counter-Strike 2, Dota 2, Rust, Wallpaper Engine, Slay the Spire 2; refused PUBG (422k, free), ROB RUN, Bongo Cat, Apex Legends, Team Fortress 2, AION 2 as free-and-fakeable, Deadlock as not released |
+| Hour 1, 16:15 UTC | each market accepted the lower of two agreeing votes (e.g. Dota 2: Steam live 955,580, Steam chart 954,593 → 954,593) |
+| Order placed in hour 1 | refused to fill until hour 2 was in |
+| Fill in hour 2 | CS2 2x long at 988,534.56 = index 987,548 × (1 + 99.9 / 100,000); Slay the Spire 2 3x short at 73,479.90 = 73,535 × (1 − 74.9 / 100,000) |
+| Close requested in hour 2, settled in hour 3 | trader balance 749.98 → 911.95 test USDC |
+| Audit against SteamCharts, hour 2 | gaps 0.67% (Dota 2), 1.59% (CS2), 0.77% (Rust), 6.7% (Wallpaper Engine), 7.1% (Slay the Spire 2) |
+| Local validator clock | ran 303 s, later 14 min, behind wall time; votes were refused as `HourInFuture` until the keeper switched to the chain's clock |
+
+Devnet: program `4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F` deployed for 1.07 SOL; the same five games listed; keepers voting since 16:30 UTC. Every address and setup transaction is in [`deploy/devnet.json`](../deploy/devnet.json).

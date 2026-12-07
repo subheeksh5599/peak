@@ -167,6 +167,7 @@ async function main() {
     try {
       await votePass(hour);
       await crankPass(mint, liq.address);
+      log('pass', { hour });
     } catch (e) {
       log('pass-failed', { hour, error: errText(e) });
     }

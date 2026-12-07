@@ -9,8 +9,14 @@ const STEAM_API = "https://api.steampowered.com";
 const STEAM_STORE = "https://store.steampowered.com/api";
 const STEAMCHARTS = "https://steamcharts.com";
 
+// A source that stops answering must not stall the keeper's hourly pass.
+const FETCH_TIMEOUT_MS = 15_000;
+
 async function getJson(url) {
-  const res = await fetch(url, { headers: { "user-agent": "peak-keeper/0.1 (+https://github.com/subheeksh5599/peak)" } });
+  const res = await fetch(url, {
+    headers: { "user-agent": "peak-keeper/0.1 (+https://github.com/subheeksh5599/peak)" },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
   if (!res.ok) throw new Error(`${url} answered HTTP ${res.status}`);
   return res.json();
 }

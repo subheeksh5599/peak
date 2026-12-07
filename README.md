@@ -39,6 +39,7 @@ the PEAK index  = the mean of the last 24 hourly counts, computed on chain: wors
 | Crank for fills and settlements, liquidation bot | **Live** in the same process | `filled` / `settled` / `liquidated` lines in the keeper log |
 | Read API for the app (markets, keeper log, audit against SteamCharts) `keeper/src/api.mjs` | **Live** next to the keeper | `GET /api/health`, `/api/markets`, `/api/log`, `/api/audit` |
 | Command-line trading `scripts/trade.mjs` | **Built**, used on a local validator and devnet | see [Run it on devnet](#run-it-on-devnet) |
+| Full trade lifecycle with live Steam counts | **Done on a local validator** (devnet markets open after 6 hours) | open → keeper fills at the next hour (CS2 long at 988,534.56 = index 987,548 + 0.0999% premium) → close → keeper settles; cancel refunds 19.98 of 20; trader got 161.97 back on 149.85 posted |
 | Trading app | **Not built** | nothing yet |
 
 ## The 20-second pitch

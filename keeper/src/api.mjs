@@ -1,11 +1,11 @@
 // Read-only HTTP API next to the keeper. Nothing here signs or moves funds.
 //
-//   GET /api/health            keeper liveness: last pass, last vote
+//   GET /api/health            keeper liveness: last pass and its age, last vote
 //   GET /api/markets           every market as the chain has it (cached PEAK_API_CACHE_SECS)
 //   GET /api/log?limit=N       the keeper's newest N log lines (votes, fills, audits)
 //   GET /api/audit?appId=X     accepted hourly counts against SteamCharts' own record
 //
-// Env: SOLANA_RPC_URL, PEAK_LOG_FILE, PEAK_API_PORT, PEAK_API_CACHE_SECS.
+// Env: SOLANA_RPC_URL, PEAK_LOG_FILE, PEAK_API_PORT, PEAK_API_CACHE_SECS, PEAK_TICK_SECS (health: a pass older than 3 ticks is not ok).
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -20,6 +20,7 @@ const need = (k) => {
 const LOG = need('PEAK_LOG_FILE');
 const PORT = Number(need('PEAK_API_PORT'));
 const CACHE_MS = Number(need('PEAK_API_CACHE_SECS')) * 1000;
+const TICK_SECS = Number(need('PEAK_TICK_SECS'));
 const { program } = connect(need('SOLANA_RPC_URL'), Keypair.generate()); // read-only: a throwaway signer that never signs
 
 /** The newest `limit` parsed lines of the keeper log, newest last. Reads only the file's tail. */
@@ -74,9 +75,14 @@ const server = http.createServer(async (req, res) => {
     if (req.method !== 'GET') return send(res, 405, { error: 'read-only' });
     if (url.pathname === '/api/health') {
       const lines = tail(LOG, 400);
+      const lastPass = lines.findLast((l) => l.event === 'pass');
       const lastVote = lines.findLast((l) => l.event === 'vote');
       const lastAccepted = lines.findLast((l) => l.event === 'hour-accepted');
-      return send(res, 200, { ok: Boolean(lastVote), lastVote: lastVote?.at ?? null, lastAcceptedHour: lastAccepted?.hour ?? null });
+      const passAgeSecs = lastPass ? Math.round((Date.now() - Date.parse(lastPass.at)) / 1000) : null;
+      return send(res, 200, {
+        ok: passAgeSecs != null && passAgeSecs < 3 * TICK_SECS,
+        lastPass: lastPass?.at ?? null, passAgeSecs, lastVote: lastVote?.at ?? null, lastAcceptedHour: lastAccepted?.hour ?? null,
+      });
     }
     if (url.pathname === '/api/markets') return send(res, 200, await markets());
     if (url.pathname === '/api/log') {
