@@ -60,6 +60,23 @@ export function clientIp(headers, remoteAddress, trustProxy) {
   return remoteAddress ?? 'unknown';
 }
 
+/**
+ * The key per-address limits count against. IPv4 as is; IPv6 by its /64,
+ * because one ordinary connection is handed a whole /64 and can pick a fresh
+ * address from it for every claim.
+ */
+export function ipBucket(ip) {
+  const s = String(ip ?? '').trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/%.*$/, '');
+  const v4 = s.match(/^(?:::ffff:)?(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (v4) return v4[1];
+  if (!s.includes(':')) return s || 'unknown';
+  const [head, tail = ''] = s.split('::');
+  const h = head ? head.split(':') : [];
+  const t = s.includes('::') && tail ? tail.split(':') : [];
+  const full = s.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h;
+  return full.slice(0, 4).map((x) => (x || '0').replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
+
 /** Write the state file whole or not at all: a crash mid-write must not leave JSON the next start cannot parse. */
 export function saveState(file, state) {
   const tmp = `${file}.tmp`;
@@ -155,7 +172,7 @@ function main() {
     if (req.method !== 'POST') return send(res, 405, { error: 'POST {"wallet": "..."}' });
     let body = '';
     for await (const chunk of req) { body += chunk; if (body.length > 1_000) return send(res, 413, { error: 'too large' }); }
-    const ip = clientIp(req.headers, req.socket.remoteAddress, TRUST_PROXY);
+    const ip = ipBucket(clientIp(req.headers, req.socket.remoteAddress, TRUST_PROXY));
     let wallet;
     try { wallet = JSON.parse(body).wallet; } catch { return send(res, 400, { error: 'POST {"wallet": "..."}' }); }
     const job = busy.then(() => claim(String(wallet ?? ''), ip));

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { decide, record, clientIp, saveState, runClaim } from '../src/faucet.mjs';
+import { decide, record, clientIp, ipBucket, saveState, runClaim } from '../src/faucet.mjs';
 
 const fresh = () => ({ day: 0, solSent: 0, ips: {}, wallets: {} });
 const opts = { perIp: 2, dailySol: 0.05, solWanted: 0.02 };
@@ -92,4 +92,14 @@ test('a full claim sends SOL and counts it', async () => {
   const s = fresh();
   const r = await runClaim(s, claimOpts, { mintUsdc: async () => ({ usdcTx: 'm' }), sendSol: async () => 'sol-sig', save: () => {} });
   assert.deepEqual([r.sol, r.solTx, s.solSent], [0.02, 'sol-sig', 0.02]);
+});
+test('IPv6 addresses count per /64, so one connection cannot rotate through its prefix', () => {
+  assert.equal(ipBucket('2001:db8:1:2:aaaa::1'), '2001:db8:1:2::/64');
+  assert.equal(ipBucket('2001:0db8:0001:0002:ffff:ffff:ffff:ffff'), '2001:db8:1:2::/64');
+  assert.equal(ipBucket('2001:db8::1'), '2001:db8:0:0::/64');
+  assert.equal(ipBucket('[2001:db8:1:2::9]'), '2001:db8:1:2::/64');
+  assert.equal(ipBucket('::ffff:203.0.113.7'), '203.0.113.7');
+  assert.equal(ipBucket('203.0.113.7'), '203.0.113.7');
+  assert.equal(ipBucket('::1'), '0:0:0:0::/64');
+  assert.equal(ipBucket(undefined), 'unknown');
 });
