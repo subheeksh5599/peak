@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { decide, record, clientIp, ipBucket, saveState, runClaim } from '../src/faucet.mjs';
+import { decide, record, clientIp, ipBucket, saveState, runClaim, makeQueue } from '../src/faucet.mjs';
 
 const fresh = () => ({ day: 0, solSent: 0, ips: {}, wallets: {} });
 const opts = { perIp: 2, dailySol: 0.05, solWanted: 0.02 };
@@ -102,4 +102,18 @@ test('IPv6 addresses count per /64, so one connection cannot rotate through its 
   assert.equal(ipBucket('203.0.113.7'), '203.0.113.7');
   assert.equal(ipBucket('::1'), '0:0:0:0::/64');
   assert.equal(ipBucket(undefined), 'unknown');
+});
+test('claims run one at a time and a full queue answers 503 instead of growing', async () => {
+  const enqueue = makeQueue(2);
+  const order = [];
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const a = enqueue(async () => { await gate; order.push('a'); return 'a'; });
+  const b = enqueue(async () => { order.push('b'); throw new Error('b failed'); });
+  await assert.rejects(enqueue(async () => 'c'), (e) => e.code === 503);
+  release();
+  assert.equal(await a, 'a');
+  await assert.rejects(b, /b failed/);
+  assert.deepEqual(order, ['a', 'b'], 'in order, the second only after the first');
+  assert.equal(await enqueue(async () => 'd'), 'd', 'room again once the queue drains, after a failure too');
 });

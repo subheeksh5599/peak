@@ -77,6 +77,22 @@ export function ipBucket(ip) {
   return full.slice(0, 4).map((x) => (x || '0').replace(/^0+(?=.)/, '')).join(':') + '::/64';
 }
 
+/**
+ * Runs jobs one at a time, refusing new ones once `max` are waiting, so a burst
+ * of requests against a slow RPC cannot pile up without bound.
+ */
+export function makeQueue(max) {
+  let tail = Promise.resolve();
+  let waiting = 0;
+  return (job) => {
+    if (waiting >= max) return Promise.reject(Object.assign(new Error('the faucet is busy, try again in a minute'), { code: 503 }));
+    waiting++;
+    const run = tail.then(job).finally(() => { waiting--; });
+    tail = run.catch(() => {});
+    return run;
+  };
+}
+
 /** Write the state file whole or not at all: a crash mid-write must not leave JSON the next start cannot parse. */
 export function saveState(file, state) {
   const tmp = `${file}.tmp`;
@@ -122,7 +138,7 @@ function main() {
   const state = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE, 'utf8')) : { day: 0, solSent: 0, ips: {}, wallets: {} };
   const save = () => saveState(STATE, state);
   let mint = null;
-  let busy = Promise.resolve(); // one claim at a time: one signer, no nonce races, limits checked in order
+  const enqueue = makeQueue(20); // one claim at a time: one signer, no nonce races, limits checked in order
 
   const log = (event, data) => console.log(JSON.stringify({ at: new Date().toISOString(), event, ...data }));
   const send = (res, code, body) => {
@@ -175,13 +191,11 @@ function main() {
     const ip = ipBucket(clientIp(req.headers, req.socket.remoteAddress, TRUST_PROXY));
     let wallet;
     try { wallet = JSON.parse(body).wallet; } catch { return send(res, 400, { error: 'POST {"wallet": "..."}' }); }
-    const job = busy.then(() => claim(String(wallet ?? ''), ip));
-    busy = job.catch(() => {});
     try {
-      return send(res, 200, await job);
+      return send(res, 200, await enqueue(() => claim(String(wallet ?? ''), ip)));
     } catch (e) {
       // Only our own 400/429 codes are HTTP statuses; RPC and web3 errors carry codes like -32002 or 'ECONNRESET'.
-      const code = e.code === 400 || e.code === 429 ? e.code : /public key|base58/i.test(e.message) ? 400 : 502;
+      const code = [400, 429, 503].includes(e.code) ? e.code : /public key|base58/i.test(e.message) ? 400 : 502;
       if (code === 502) log('claim-failed', { wallet, error: e.message.slice(0, 200) });
       return send(res, code, { error: e.message.slice(0, 200), retryAt: e.retryAt ?? null });
     }
