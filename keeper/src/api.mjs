@@ -13,7 +13,7 @@
 // precision in JSON. Prices are player counts with 6 decimals.
 //
 // Env: SOLANA_RPC_URL, PEAK_LOG_FILE, PEAK_API_PORT, PEAK_API_CACHE_SECS,
-// PEAK_TICK_SECS (health: a pass older than 3 ticks is not ok).
+// PEAK_TICK_SECS (health: a pass older than 3 ticks is not ok), PEAK_DEPLOY_FILE (optional: game names).
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -30,6 +30,11 @@ const LOG = need('PEAK_LOG_FILE');
 const PORT = Number(need('PEAK_API_PORT'));
 const CACHE_MS = Number(need('PEAK_API_CACHE_SECS')) * 1000;
 const TICK_SECS = Number(need('PEAK_TICK_SECS'));
+// Game names and listing facts written by scripts/setup.mjs (deploy/<cluster>.json).
+const DEPLOY = process.env.PEAK_DEPLOY_FILE && fs.existsSync(process.env.PEAK_DEPLOY_FILE)
+  ? JSON.parse(fs.readFileSync(process.env.PEAK_DEPLOY_FILE, 'utf8'))
+  : { markets: [] };
+const listing = new Map((DEPLOY.markets ?? []).map((m) => [m.appId, m]));
 const { connection, program } = connect(need('SOLANA_RPC_URL'), Keypair.generate()); // read-only: a throwaway signer that never signs
 
 /** The newest `limit` parsed lines of the keeper log, newest last. Reads only the file's tail. */
@@ -90,8 +95,12 @@ function paramsOut(p) {
 function marketOut(m, p, now) {
   const live = accrue(m, p, now);
   const tradable = big(m.index) > 0n && big(m.held) === 0n && now - Number(m.indexTs) <= Number(p.maxStalenessSecs);
+  const l = listing.get(m.appId);
   return {
     appId: m.appId,
+    name: l?.name ?? `Steam app ${m.appId}`,
+    free: l?.free ?? null,
+    listedTx: l?.tx ?? null,
     address: m.address.toBase58(),
     samples: m.count,
     lastHour: Number(m.lastHour),

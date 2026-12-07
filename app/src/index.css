@@ -1,0 +1,115 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./styles/shadcn-variants.css";
+
+/* PEAK console tokens, taken from the landing (web/): its cool grey ground,
+   ink #131313, the purple it uses for "Short", Knapp and ABC Diatype Mono.
+   Fonts load from the landing's own files on the same origin. */
+
+@font-face { font-family: "Knapp"; src: url("/_next/static/media/Knapp_Regular-s.58327677.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Knapp"; src: url("/_next/static/media/Knapp_Bold-s.bf910e86.woff2") format("woff2"); font-weight: 500 700; font-display: swap; }
+@font-face { font-family: "Diatype Mono"; src: url("/_next/static/media/ABCDiatypeMono_Regular-s.e738c067.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Diatype Mono"; src: url("/_next/static/media/ABCDiatypeMono_Medium-s.f16d0975.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Knapp", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Diatype Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-long: var(--long);
+  --color-short: var(--short);
+  --color-loss: var(--loss);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+}
+
+:root {
+  --radius: 10px;
+  --background: #e4e7e8;
+  --foreground: #131313;
+  --card: #f4f5f5;
+  --card-foreground: #131313;
+  --popover: #f8f9f9;
+  --popover-foreground: #131313;
+  --primary: #131313;
+  --primary-foreground: #f4f5f5;
+  --secondary: #dadedf;
+  --secondary-foreground: #131313;
+  --muted: #dadedf;
+  --muted-foreground: #5c6163;
+  --accent: #dadedf;
+  --accent-foreground: #131313;
+  --destructive: #b3261e;
+  --border: rgb(19 19 19 / 0.09);
+  --input: #8f9597;
+  --ring: #6d2a9c;
+  --long: #2b6e47;
+  --short: #7a2bb0;
+  --loss: #b3261e;
+  --chart-1: #131313;
+  --chart-2: #7a2bb0;
+  --chart-3: #9aa0a2;
+  --sidebar: #dde1e2;
+  --sidebar-foreground: #131313;
+  --sidebar-primary: #131313;
+  --sidebar-primary-foreground: #f4f5f5;
+  --sidebar-accent: #cfd4d6;
+  --sidebar-accent-foreground: #131313;
+  --sidebar-border: rgb(19 19 19 / 0.08);
+  --sidebar-ring: #6d2a9c;
+}
+
+html, body { overflow-x: clip; }
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+* { border-color: var(--border); }
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
