@@ -42,7 +42,7 @@ Nobody has built a market on the count itself. A GitHub search for six phrasings
 
 | Party | Pays | Earns |
 |---|---|---|
-| Trader | open fee, funding when on the heavier side | the move in the index, capped at size |
+| Trader | open fee, skew funding when on the heavier side, drift funding when riding a visible trend | the move in the index, capped at size |
 | LP | — | open fees, funding, losing traders' losses |
 | Liquidator | the transaction fee | a share of the liquidated size |
 
@@ -53,18 +53,18 @@ Nobody has built a market on the count itself. A GitHub search for six phrasings
 | Real user and problem | 7 | Gamers and streamers argue this number daily and already bet on it in one-off form; perp demand itself is unproven |
 | Working end-to-end demo | 8 | Program and index tested; deploy, keeper loop and app are the remaining work |
 | Why it belongs on Solana | 9 | Per-second funding, hourly samples, open liquidation, all enforced in the program |
-| Execution | 8 | 31 tests, live-data measurements, design written down |
+| Execution | 8 | 39 tests, a month-long replay on real data, design written down |
 | **Overall** | **8** | The weak column is demand: excitement is easy to show, trading volume is not |
 
 ## Limits
 
-- One keeper key posts the samples (bounded, not removed).
-- Next-hour fills remove the one-hour peek; the slower drift of the 24-hour mean is priced by the premium, not removed.
-- LP share price ignores open profit and loss.
+- Three keeper keys and a 2-of-3 quorum, but all run by one person until others join.
+- Some predictability is left: the best chart-reading strategy makes up to 0.33% a trade before fees (it was 4.58%), and a day-long contrarian up to 0.73%.
 - A long, patient bot farm on a large free game can still move the index.
 
 ## Day-one checks
 
-1. ✅ Program builds and its rules pass in a local Solana VM (19 tests).
-2. Devnet deploy, then one market fills its window from the live keeper.
-3. An oracle-network HTTP job reading Steam's API on devnet, to replace the keeper key.
+1. ✅ Program builds and its rules pass in a local Solana VM (27 tests).
+2. ✅ Drift funding replayed on a month of real data.
+3. Devnet deploy, then one market fills its window from the live keepers.
+4. Keeper keys run by independent operators.

@@ -8,9 +8,11 @@ How a market on a player count works, where each rule is enforced, and what is s
 |---|---|---|
 | Read | Steam's Web API `GetNumberOfCurrentPlayers` for the game, read once an hour | `keeper/src/steam.mjs` |
 | Cross-check | The live count must sit within `PEAK_MAX_SOURCE_GAP` of SteamCharts' latest hourly point, and that point must be younger than `PEAK_MAX_HISTORY_AGE_MIN` | `keeper/src/index.mjs` `crossCheck` |
-| Post | The keeper signs `post_sample(hour, players)` for that clock hour | `programs/peak/src/lib.rs` `post_sample` |
+| Vote | Each keeper signs `post_sample(hour, players)` for that clock hour; up to five keeper keys, each votes once | `programs/peak/src/lib.rs` `post_sample` |
+| Quorum | The hour counts once `quorum` votes sit within `vote_tolerance_bps` of the median; the median is the sample (2 of 3 within 5% in the tests) | `quorum_value` |
 | Breaker | A sample more than `max_jump_bps` away from the last accepted one is **held**. The next hour accepts it if it confirms the held value or comes back near the old one. Trading is refused while a sample is held | `breaker` (same rule in Rust and JS) |
 | Index | The mean of the last 24 accepted hourly samples, recomputed on chain on every accepted sample; refused until `min_samples` exist | `post_sample` |
+| Drift target | The index × (last `trend_hours` samples ÷ the same hours a day earlier), within ±`max_trend_bps`; equals the index until a day of history exists. Kept for 48 hours in a ring | `Market::project` |
 | Freshness | Opening, closing and liquidating all refuse an index older than `max_staleness_secs` | `Market::require_fresh` |
 
 **Why a 24-hour mean and not the live count.** Every game swings with its players' day. Measured on 7 Dec 2026 (`experiments/measure.mjs`): a spot reading of Counter-Strike 2 moved 162.6% between its low and high hour of the day, PUBG 800.7%. A perp on the spot number would pay whoever trades the clock. The 24-hour mean cancels the cycle; its worst one-hour move over the last 30 days ranged from 2.64% to 9.21% across the listed games.
@@ -33,12 +35,13 @@ Markets are listed by the admin, one per game (`list_market`), after the keeper'
 | Size = (collateral − open fee) × leverage | `open_fee_bps`, `max_leverage_bps` | `open_position` |
 | An order fills at the first index posted after the hour it was placed in; so does a close | — | `fill_position`, `settle_position` (`WaitForNextHour`) |
 | Fill price = index × (1 + average skew during the trade / `skew_scale`), premium capped at `max_premium_bps` | `skew_scale`, `max_premium_bps` | `fill_price` |
-| Profit = size × (exit price / entry price − 1), long or short | — | `value` |
+| Profit = size × (exit price / entry price − 1), long or short, minus drift funding | — | `value` |
+| Open interest per market ≤ index × `oi_per_player` (pending orders count) | `oi_per_player` | `open_position` (`MarketFull`) |
 | An unfilled order can be cancelled (collateral back, fee kept) and cannot be liquidated | — | `cancel_order`, `liquidate` |
 | Liquidation marks at the index plus the current skew premium, without waiting | — | `liquidate` |
 | Profit is capped at `max_profit_bps` of size | `max_profit_bps` | `value` |
 | The pool must have that cap free before a position opens | — | `open_position` (`PoolTooSmall`) |
-| One position per owner, market and side | PDA seeds | `OpenPosition` |
+| Any number of positions per owner and market, keyed by an id | PDA seeds | `OpenPosition` |
 
 ### Why fills wait and why there is a premium
 
@@ -46,20 +49,25 @@ The player count is public, and the 24-hour mean moves slowly and partly predict
 
 - **Next-hour fills** remove the one-hour peek: the price is set by a sample nobody had seen when they clicked.
 - **The skew premium** is what turns the index into a market price. When everyone wants to be long, longs fill above the index and shorts sell above it, so an expected move is priced in before it happens. Skew is measured in collateral units; `skew_scale` is the long-minus-short at which the premium would reach 100%.
-- **What remains:** over several hours the mean still drifts toward the current count. Premium, funding and the open fee make a crowd pay for that drift; a lone trader in a quiet market can still capture some of it. Listed in the README limitations.
+- **Drift funding** handles what next-hour fills cannot. Over several hours the mean keeps moving toward the current count as yesterday's hours drop out, and anyone can see that coming. So the program keeps a drift target (§1) and, while it is above the index, longs pay shorts `(target − index) / index` per `drift_hours`; below, shorts pay longs. A long who only rides a visible rise pays roughly what the rise brings (test `riding_a_trend_anyone_can_see_earns_about_nothing`: plain-mean gain 2.457 USDC, actual −0.041).
+- **Measured on real data** (`experiments/drift.mjs`, a month of hourly history for 15 games): the best chart-reading strategy went from +4.58% per trade to +0.33%, below the 0.2% round-trip fee plus premium. Worst cell, any look-back and hold: 458 → 73 bps (a contrarian holding 24 hours). `trend_hours` 3 and `drift_hours` 24 were chosen on the first half of the month and checked on the second.
+- **Tried and dropped:** filling at the projected price instead of the mean. Short trends fade, so it over-shot: −5.9% per trade against the trend at a 24-hour hold.
 
 ## 4. The pool
 
 Liquidity providers deposit USDC and receive LP tokens. The pool is the other side of every trade.
 
-- **Pool value** = vault balance − traders' collateral.
+- **Pool value** = vault balance − traders' collateral − what open positions are winning right now at each market's mark (or + what they are losing), including drift funding owed. Clamped to the reserve on one side and traders' collateral on the other. Every listed market must be passed in, once each (`MarketsMissing`, `BadMarketAccount`), so none can be left out to flatter the price.
+- LP shares mint and burn at that value, so nobody can join just after an open gain or leave just ahead of an open loss.
 - **Free liquidity** = pool value − the profit cap reserved for every open position.
 - LPs withdraw only from free liquidity (`LiquidityReserved`). That is what makes the pool always able to pay a winner in full.
 - Earnings: open fees, funding, and the losses of losing traders.
 
 ## 5. Funding
 
-The side with more open interest pays the pool, per second, a rate of `funding_bps_per_day × |long − short| / (long + short)`. Balanced books pay nothing; a book with everyone on one side pays the full rate. The pool is paid for carrying the imbalance, and the rate pushes new traders toward the lighter side. Accrued lazily on every sample, open, close and liquidation (`Market::accrue_funding`).
+**Skew funding.** The side with more open interest pays the pool, per second, a rate of `funding_bps_per_day × |long − short| / (long + short)`. Balanced books pay nothing; a book with everyone on one side pays the full rate. The pool is paid for carrying the imbalance, and the rate pushes new traders toward the lighter side. Accrued lazily on every sample, open, close and liquidation (`Market::accrue_funding`).
+
+**Drift funding.** Longs pay shorts (or the reverse) for the predictable move of the mean, as in §3. It passes between traders; when the book is one-sided the pool is the other side and pays or receives it. Accrued in the same function.
 
 ## 6. Liquidation
 
@@ -70,13 +78,13 @@ Anyone may call `liquidate` on a position whose equity (collateral + capped prof
 | Party | Can | Cannot |
 |---|---|---|
 | Admin | list markets; set parameters once at `init_config` | move the vault; change a live position |
-| Keeper | post one sample per hour per market | post an older hour, a future hour, a zero, or skip the breaker; touch funds |
+| Keeper | vote one sample per hour per market | vote twice, post an older hour, a future hour, a zero, or skip the breaker; move the index alone; touch funds |
 | LP | deposit; withdraw free liquidity | withdraw what open positions could still win |
 | Trader | place, cancel, close own orders | touch someone else's |
 | Anyone | fill a pending order or settle a close once the next hour is in | choose the price: it comes from the posted index and the open interest |
 | Anyone | liquidate an unhealthy position | liquidate a healthy one (`Healthy`) |
 
-The keeper key is the trust point: it chooses the number that is posted. What limits it today: it cannot post faster than hourly, every post is an event with the hour and count, the breaker refuses sudden jumps, and SteamCharts holds an independent hourly record anyone can compare against. **Day-one check:** a pull-oracle job (an HTTP data feed read by an oracle network on devnet) that would remove the single key.
+The keepers are the trust point. One keeper cannot move the index: an hour needs a quorum that agrees, and the median counts (tests `one_keeper_alone_cannot_move_the_index`, `a_lying_keeper_is_outvoted_by_the_median`). Every vote is an event with the keeper, hour and count, and SteamCharts holds an independent hourly record anyone can compare against. **Day-one check:** keys held by independent operators; until then the quorum is code, not separate people.
 
 ## 8. Threats
 
@@ -84,16 +92,19 @@ The keeper key is the trust point: it chooses the number that is posted. What li
 |---|---|
 | Bots inflate a game's count | Listing rule (§2) + breaker (§1) + 24h mean: a farm must run for a day to move the index fully |
 | Trading the daily cycle | 24h mean (§1), test `rolling index cancels a daily cycle` |
-| Buying just before a predictable sample | next-hour fills (§3), test `an_order_fills_at_the_next_hours_index_not_the_one_the_trader_saw` |
+| Buying just before a predictable sample | next-hour fills (§3), test `an_order_fills_at_the_next_hours_price_not_the_one_the_trader_saw` |
 | Piling in before a known sale or patch | skew premium (§3), test `joining_the_crowded_side_costs_more_than_joining_first` |
-| Keeper posts a wrong number | Breaker + public hourly record + cross-check before posting; single key remains (see §7) |
+| Keeper posts a wrong number | Quorum and median (§1), breaker, public hourly record, cross-check before posting |
+| Riding a rise everyone can see coming | drift funding (§3, §5), test `riding_a_trend_anyone_can_see_earns_about_nothing`, replay `experiments/drift.mjs` |
+| Faking players to move a big position | open interest capped at `oi_per_player` per player (§3), test `open_interest_is_capped_by_the_player_count` |
 | Steam API outage | No sample posted; the index goes stale and trading stops (`IndexStale`) rather than trading on old data |
 | Pool cannot pay a winner | Profit cap reserved per position; LP withdrawals limited to free liquidity |
-| LP withdraws ahead of known losses | Pool value ignores unrealised PnL today. **Known gap**, listed in the README |
+| LP withdraws ahead of known losses | Pool marked to market (§4), test `an_lp_cannot_leave_ahead_of_a_loss_the_pool_already_carries` |
 | Game is delisted or dies | Index falls toward zero; shorts profit up to the cap |
 
 ## 9. Day-one checks
 
-1. ✅ Program builds and its 19 rules pass in a local SVM test suite.
-2. Program deploys to devnet; one market fills 20 hourly samples from the live keeper.
-3. Oracle-network HTTP job reading Steam's API on devnet (replaces the keeper key).
+1. ✅ Program builds and its 27 rules pass in a local SVM test suite.
+2. ✅ Drift funding checked against a month of real data for 15 games (`experiments/drift.mjs`).
+3. Program deploys to devnet; one market fills its window from the live keepers.
+4. Keeper keys run by independent operators.
