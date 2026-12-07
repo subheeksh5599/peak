@@ -1,6 +1,6 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
-import { Panel, Reading, Stat } from "@/components/bits";
+import { NONE, Panel, Reading, Stat } from "@/components/bits";
 import { useApi, type Market } from "@/lib/api";
 import { go } from "@/lib/router";
 import { players, usdc, hourLabel, steamArt, pct } from "@/lib/format";
@@ -28,11 +28,11 @@ export function MarketsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-2 gap-6 rounded-xl border bg-card p-5 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-6 rounded-xl border bg-card p-5 sm:gap-x-6 xl:grid-cols-4">
         <Stat label="Markets open" value={`${open} of ${markets.length}`} sub={open ? "Trading now" : `First opens at ${hourLabel(Math.max(...markets.map((m) => m.lastHour)) + (minSamples - Math.max(...markets.map((m) => m.samples))) )}`} />
         <Stat label="Open interest" value={usdc(oi)} sub="Test USDC, long plus short" />
-        <Stat label="Pool" value={pool ? usdc(pool.poolValue) : "—"} sub="Takes the other side of every trade" />
-        <Stat label="Last hour posted" value={health?.lastAcceptedHour ? hourLabel(health.lastAcceptedHour) : "—"} sub="Two of three keepers agreed" />
+        <Stat label="Pool" value={pool ? usdc(pool.poolValue) : NONE} sub="Takes the other side of every trade" />
+        <Stat label="Last hour posted" value={health?.lastAcceptedHour ? hourLabel(health.lastAcceptedHour) : NONE} sub="Two of three keepers agreed" />
       </div>
 
       <Panel title="Games">
@@ -41,30 +41,30 @@ export function MarketsPage() {
             <TableRow>
               <TableHead>Game</TableHead>
               <TableHead className="text-right">Players last hour</TableHead>
-              <TableHead className="text-right">24h index</TableHead>
+              <TableHead className="hidden text-right md:table-cell">24h index</TableHead>
               <TableHead className="text-right">Trend vs yesterday</TableHead>
-              <TableHead className="text-right">Open interest</TableHead>
+              <TableHead className="hidden text-right md:table-cell">Open interest</TableHead>
               <TableHead>Status</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {sorted.map((m) => {
+            {sorted.map((m, row) => {
               const trend = m.index > 0 && m.target !== m.index ? m.target / m.index - 1 : null;
               return (
                 <TableRow key={m.appId} className="cursor-pointer" onClick={() => go(`/market/${m.appId}`)}>
                   <TableCell>
                     <a href={`#/market/${m.appId}`} className="flex items-center gap-3">
-                      <img src={steamArt(m.appId)} alt="" loading="lazy" className="h-9 w-[77px] shrink-0 rounded-md object-cover" />
+                      <img src={steamArt(m.appId)} alt="" loading={row < 3 ? "eager" : "lazy"} className="hidden h-9 w-[77px] shrink-0 rounded-md object-cover sm:block" />
                       <span className="flex flex-col">
                         <span className="font-medium">{m.name}</span>
-                        <span className="text-sm text-muted-foreground">{m.free ? "Free to play" : "Paid"} · app {m.appId}</span>
+                        <span className="text-sm text-muted-foreground">{m.free ? "Free to play" : "Paid"}, Steam app {m.appId}</span>
                       </span>
                     </a>
                   </TableCell>
                   <TableCell className="num text-right">{players(m.lastSample)}</TableCell>
-                  <TableCell className="num text-right">{players(m.index)}</TableCell>
-                  <TableCell className="num text-right">{trend == null ? <span className="text-muted-foreground">Needs a day</span> : <span className={trend > 0 ? "text-long" : "text-short"}>{pct(trend, 1)}</span>}</TableCell>
-                  <TableCell className="num text-right">{usdc(Number(m.oiLong) + Number(m.oiShort))}</TableCell>
+                  <TableCell className="num hidden text-right md:table-cell">{players(m.index)}</TableCell>
+                  <TableCell className="num text-right">{trend == null ? <span className="font-sans text-muted-foreground">Needs a day</span> : <span className={trend > 0 ? "text-long" : "text-short"}>{pct(trend, 1)}</span>}</TableCell>
+                  <TableCell className="num hidden text-right md:table-cell">{usdc(Number(m.oiLong) + Number(m.oiShort))}</TableCell>
                   <TableCell><Status m={m} minSamples={minSamples} /></TableCell>
                 </TableRow>
               );
