@@ -12,7 +12,7 @@
 // Money values are strings in base units (6 decimals) so nothing loses
 // precision in JSON. Prices are player counts with 6 decimals.
 //
-// Env: SOLANA_RPC_URL, PEAK_LOG_FILE, PEAK_API_PORT, PEAK_API_CACHE_SECS,
+// Env: SOLANA_RPC_URL, PEAK_LOG_FILE, PEAK_API_PORT, PEAK_BIND_HOST, PEAK_API_CACHE_SECS,
 // PEAK_TICK_SECS (health: a pass older than 3 ticks is not ok), PEAK_DEPLOY_FILE (optional: game names).
 
 import http from 'node:http';
@@ -224,5 +224,6 @@ export const server = http.createServer(async (req, res) => {
 });
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
-  server.listen(PORT, () => console.log(JSON.stringify({ event: 'api-started', port: PORT })));
+  const HOST = process.env.PEAK_BIND_HOST || '0.0.0.0';
+  server.listen(PORT, HOST, () => console.log(JSON.stringify({ event: 'api-started', host: HOST, port: PORT })));
 }
