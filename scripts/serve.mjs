@@ -44,7 +44,7 @@ export function createWebServer({ root, api, faucet }) {
     let rel;
     try { rel = decodeURIComponent(url.pathname); } catch { res.writeHead(400); return res.end(); } // a bad escape must not crash the server
     let file = path.join(ROOT, rel);
-    if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
+    if (file !== ROOT && !file.startsWith(ROOT + path.sep)) { res.writeHead(403); return res.end(); } // not web-private/ beside web/
     if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
     if (!fs.existsSync(file)) {
       res.writeHead(404, { 'content-type': 'text/plain' });
