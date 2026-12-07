@@ -37,7 +37,8 @@ PEAK_FAUCET_SOL=0.02
 PEAK_FAUCET_DAILY_SOL=0.5
 PEAK_FAUCET_PER_IP_PER_DAY=3
 PEAK_FAUCET_STATE=/var/log/peak/faucet-state.json
-PEAK_TRUST_PROXY=0
+PEAK_TRUST_PROXY=1
+PEAK_BIND_HOST=127.0.0.1
 EOF
 $SSH "$PEAK_HOST" 'cat > /opt/peak/start-keeper.sh <<"EOS"
 #!/bin/bash
