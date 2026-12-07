@@ -1,3 +1,9 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand (the PEAK landing: grey ground, ink, purple short, green long, Knapp, Diatype Mono)
+ * nav: the shell, kept (sidebar, collapses to a sheet on phones) · signature: on-chain figures carry their transaction link, kept · states: reading, empty, error, full
+ * axes: grey/sans/ink · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, a polish pass keeps the console's existing layout by request; the chart and keeper record carry the change */
+/* Hallmark · dismissed F18 · sidebar-gap is the shadcn spacer behind the fixed sidebar, a layout data-slot with no picture to hold, so zero height is its job */
+/* Hallmark · dismissed F25 · the keepers vote table scrolls sideways inside its own panel on phones by request, hour and game stay first in view */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./styles/shadcn-variants.css";
@@ -73,7 +79,7 @@
   --accent-foreground: #131313;
   --destructive: #b3261e;
   --border: rgb(19 19 19 / 0.09);
-  --input: #8f9597;
+  --input: #808688; /* field edges: 3.4:1 on the card */
   --ring: #6d2a9c;
   --long: #2b6e47;
   --short: #7a2bb0;
@@ -89,6 +95,10 @@
   --sidebar-accent-foreground: #131313;
   --sidebar-border: rgb(19 19 19 / 0.08);
   --sidebar-ring: #6d2a9c;
+  --selection: #d9c6e8;
+  /* chart: hourly counts stay a quiet neutral, the index is the ink line */
+  --chart-count: #8f9597;
+  --chart-grid: rgb(19 19 19 / 0.07);
 }
 
 html, body { overflow-x: clip; }
@@ -99,7 +109,20 @@ body {
   font-size: 15px;
   -webkit-font-smoothing: antialiased;
 }
-* { border-color: var(--border); }
+/* In a layer, so border-input and other border utilities still win over the hairline default */
+@layer base {
+  * { border-color: var(--border); }
+}
+::selection { background: var(--selection); color: var(--foreground); }
+html { scrollbar-color: var(--input) transparent; }
+input, textarea { caret-color: var(--foreground); }
+
+/* Big figures: the sans with tabular, lining numerals; mono stays for tables and meta */
+.figure {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
 
 .num {
   font-family: var(--font-mono);
@@ -108,7 +131,7 @@ body {
   font-feature-settings: "liga" 0, "calt" 0;
 }
 
-:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; transition: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
