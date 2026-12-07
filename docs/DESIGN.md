@@ -31,10 +31,22 @@ Markets are listed by the admin, one per game (`list_market`), after the keeper'
 |---|---|---|
 | Collateral is USDC (a devnet test mint for now) | `collateral_mint` | `init_config` |
 | Size = (collateral − open fee) × leverage | `open_fee_bps`, `max_leverage_bps` | `open_position` |
-| Profit = size × (exit index / entry index − 1), long or short | — | `value` |
+| An order fills at the first index posted after the hour it was placed in; so does a close | — | `fill_position`, `settle_position` (`WaitForNextHour`) |
+| Fill price = index × (1 + average skew during the trade / `skew_scale`), premium capped at `max_premium_bps` | `skew_scale`, `max_premium_bps` | `fill_price` |
+| Profit = size × (exit price / entry price − 1), long or short | — | `value` |
+| An unfilled order can be cancelled (collateral back, fee kept) and cannot be liquidated | — | `cancel_order`, `liquidate` |
+| Liquidation marks at the index plus the current skew premium, without waiting | — | `liquidate` |
 | Profit is capped at `max_profit_bps` of size | `max_profit_bps` | `value` |
 | The pool must have that cap free before a position opens | — | `open_position` (`PoolTooSmall`) |
 | One position per owner, market and side | PDA seeds | `OpenPosition` |
+
+### Why fills wait and why there is a premium
+
+The player count is public, and the 24-hour mean moves slowly and partly predictably: the next hourly sample replaces the one from 24 hours ago, and the current count is visible. If trades filled at the index on screen, anyone could buy just before a rise they can already compute, or before a Steam sale everyone knows is coming, and the pool would pay for it.
+
+- **Next-hour fills** remove the one-hour peek: the price is set by a sample nobody had seen when they clicked.
+- **The skew premium** is what turns the index into a market price. When everyone wants to be long, longs fill above the index and shorts sell above it, so an expected move is priced in before it happens. Skew is measured in collateral units; `skew_scale` is the long-minus-short at which the premium would reach 100%.
+- **What remains:** over several hours the mean still drifts toward the current count. Premium, funding and the open fee make a crowd pay for that drift; a lone trader in a quiet market can still capture some of it. Listed in the README limitations.
 
 ## 4. The pool
 
@@ -60,7 +72,8 @@ Anyone may call `liquidate` on a position whose equity (collateral + capped prof
 | Admin | list markets; set parameters once at `init_config` | move the vault; change a live position |
 | Keeper | post one sample per hour per market | post an older hour, a future hour, a zero, or skip the breaker; touch funds |
 | LP | deposit; withdraw free liquidity | withdraw what open positions could still win |
-| Trader | open, close own position | close someone else's |
+| Trader | place, cancel, close own orders | touch someone else's |
+| Anyone | fill a pending order or settle a close once the next hour is in | choose the price: it comes from the posted index and the open interest |
 | Anyone | liquidate an unhealthy position | liquidate a healthy one (`Healthy`) |
 
 The keeper key is the trust point: it chooses the number that is posted. What limits it today: it cannot post faster than hourly, every post is an event with the hour and count, the breaker refuses sudden jumps, and SteamCharts holds an independent hourly record anyone can compare against. **Day-one check:** a pull-oracle job (an HTTP data feed read by an oracle network on devnet) that would remove the single key.
@@ -71,6 +84,8 @@ The keeper key is the trust point: it chooses the number that is posted. What li
 |---|---|
 | Bots inflate a game's count | Listing rule (§2) + breaker (§1) + 24h mean: a farm must run for a day to move the index fully |
 | Trading the daily cycle | 24h mean (§1), test `rolling index cancels a daily cycle` |
+| Buying just before a predictable sample | next-hour fills (§3), test `an_order_fills_at_the_next_hours_index_not_the_one_the_trader_saw` |
+| Piling in before a known sale or patch | skew premium (§3), test `joining_the_crowded_side_costs_more_than_joining_first` |
 | Keeper posts a wrong number | Breaker + public hourly record + cross-check before posting; single key remains (see §7) |
 | Steam API outage | No sample posted; the index goes stale and trading stops (`IndexStale`) rather than trading on old data |
 | Pool cannot pay a winner | Profit cap reserved per position; LP withdrawals limited to free liquidity |
@@ -79,6 +94,6 @@ The keeper key is the trust point: it chooses the number that is posted. What li
 
 ## 9. Day-one checks
 
-1. Program builds and its rules pass in a local SVM test suite.
+1. ✅ Program builds and its 19 rules pass in a local SVM test suite.
 2. Program deploys to devnet; one market fills 20 hourly samples from the live keeper.
 3. Oracle-network HTTP job reading Steam's API on devnet (replaces the keeper key).

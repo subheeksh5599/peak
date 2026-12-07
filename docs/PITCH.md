@@ -18,10 +18,11 @@ Nobody has built a market on the count itself. A GitHub search for six phrasings
 2. **The keeper reads Steam's count once an hour** and posts it only if it agrees with SteamCharts' latest hourly record of the same counter.
 3. **The program keeps the last 24 accepted hourly samples and quotes their mean.** The daily cycle cancels out; over 30 days the worst one-hour move of that mean was 2.64% to 9.21%.
 4. **A jump beyond the breaker is held for an hour.** The next hour confirms it (a launch) or drops it (a glitch, a bot burst). No trading while a sample is held, and none on a stale index.
-5. **Traders post USDC and go long or short with leverage.** Profit = size × (exit index / entry index − 1), capped at the position's size.
-6. **The LP pool is the counterparty** and keeps each open position's maximum payout set aside. LPs cannot withdraw it.
-7. **The heavier side pays funding to the pool** in proportion to the imbalance.
-8. **Anyone can liquidate** a position under maintenance margin for a fee; the trader gets back what is left.
+5. **Traders post USDC and go long or short with leverage.** An order fills at the first index posted after the hour it was placed in, never at the number on screen; closing works the same way.
+6. **Every fill pays a premium set by the long-minus-short imbalance**, capped. A move everyone expects is in the price before it happens, which is what makes this a market and not a reading of a public number. Profit = size × (exit price / entry price − 1), capped at the position's size.
+7. **The LP pool is the counterparty** and keeps each open position's maximum payout set aside. LPs cannot withdraw it.
+8. **The heavier side pays funding to the pool** in proportion to the imbalance.
+9. **Anyone can liquidate** a position under maintenance margin for a fee; the trader gets back what is left.
 
 ## Why Solana
 
@@ -32,7 +33,7 @@ Nobody has built a market on the count itself. A GitHub search for six phrasings
 ## Demo beats (once deployed)
 
 1. Open Counter-Strike 2: the live count, the 24-hour index and the chart of hourly samples, each linked to its on-chain transaction.
-2. Go long 2x with test USDC. The pool's reserved amount rises by the position's maximum payout.
+2. Go long 2x with test USDC: the order shows "fills at the next hour". When the hour lands, it fills at the new index plus the premium, both on screen.
 3. Try to withdraw the pool's reserved liquidity as an LP: refused (`LiquidityReserved`).
 4. The keeper posts the next hour. A bot-style spike is held; the open button greys out with "waiting for the next hour to confirm".
 5. Close the position at the new index: payout matches the formula on screen.
@@ -52,17 +53,18 @@ Nobody has built a market on the count itself. A GitHub search for six phrasings
 | Real user and problem | 7 | Gamers and streamers argue this number daily and already bet on it in one-off form; perp demand itself is unproven |
 | Working end-to-end demo | 8 | Program and index tested; deploy, keeper loop and app are the remaining work |
 | Why it belongs on Solana | 9 | Per-second funding, hourly samples, open liquidation, all enforced in the program |
-| Execution | 8 | 25 tests, live-data measurements, design written down |
+| Execution | 8 | 31 tests, live-data measurements, design written down |
 | **Overall** | **8** | The weak column is demand: excitement is easy to show, trading volume is not |
 
 ## Limits
 
 - One keeper key posts the samples (bounded, not removed).
+- Next-hour fills remove the one-hour peek; the slower drift of the 24-hour mean is priced by the premium, not removed.
 - LP share price ignores open profit and loss.
 - A long, patient bot farm on a large free game can still move the index.
 
 ## Day-one checks
 
-1. ✅ Program builds and its rules pass in a local Solana VM (13 tests).
+1. ✅ Program builds and its rules pass in a local Solana VM (19 tests).
 2. Devnet deploy, then one market fills its window from the live keeper.
 3. An oracle-network HTTP job reading Steam's API on devnet, to replace the keeper key.
