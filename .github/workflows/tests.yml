@@ -29,11 +29,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.89.0
       - uses: Swatinem/rust-cache@v2
-      - name: install Solana CLI (cargo build-sbf)
+      - name: install Solana CLI 4.1.2 (cargo build-sbf; pinned to the version used locally)
         run: |
-          sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"
+          sh -c "$(curl -sSfL https://release.anza.xyz/v4.1.2/install)"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/share/solana/install/active_release/bin/solana" --version
       - name: build the program
         run: cargo build-sbf --manifest-path programs/peak/Cargo.toml --sbf-out-dir target/deploy
       - name: rule tests against the compiled program
         run: cargo test -p peak --test rules
+
