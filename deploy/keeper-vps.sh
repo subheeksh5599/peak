@@ -40,6 +40,22 @@ PEAK_FAUCET_STATE=/var/log/peak/faucet-state.json
 PEAK_TRUST_PROXY=1
 PEAK_BIND_HOST=127.0.0.1
 EOF
+# Daily rotation of the keeper log, 14 days kept. copytruncate because the
+# keeper appends to the same path for its whole life; no compression and no
+# dateext because keeper/src/logfile.mjs reads keeper.jsonl.1 .. .14 as plain text.
+$SSH "$PEAK_HOST" 'cat > /etc/logrotate.d/peak <<"EOS"
+/var/log/peak/keeper.jsonl {
+	daily
+	rotate 14
+	copytruncate
+	nocompress
+	nodateext
+	missingok
+	notifempty
+}
+EOS
+chmod 644 /etc/logrotate.d/peak
+if logrotate -d /etc/logrotate.d/peak 2>&1 | grep -qi "^error"; then echo "logrotate rejected /etc/logrotate.d/peak" >&2; exit 1; fi'
 $SSH "$PEAK_HOST" 'cat > /opt/peak/start-keeper.sh <<"EOS"
 #!/bin/bash
 set -a; . /etc/peak/keeper.env; set +a
