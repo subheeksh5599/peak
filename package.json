@@ -9,7 +9,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test keeper/test/",
+    "test": "node --test 'keeper/test/*.test.mjs'",
     "test:unit": "node --test keeper/test/index.test.mjs",
     "test:program": "anchor build && cargo test -p peak",
     "measure": "node --env-file=.env experiments/measure.mjs",
