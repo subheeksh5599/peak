@@ -1,0 +1,22 @@
+# PEAK site block, appended to /etc/caddy/Caddyfile by deploy/site-vps.sh
+# (between the "# BEGIN peak-site" / "# END peak-site" markers). The values below
+# are the defaults; site-vps.sh substitutes PEAK_SITE_HOST, PEAK_API_PORT and PEAK_FAUCET_PORT.
+peak.187.127.137.136.sslip.io {
+	encode zstd gzip
+	# Faucet: the client IP goes in X-Forwarded-For (the faucet trusts it with PEAK_TRUST_PROXY=1
+	# and listens on 127.0.0.1 only, so the header cannot be forged from outside).
+	handle /api/faucet {
+		reverse_proxy 127.0.0.1:8792 {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8799
+	}
+	redir /app /app/ 301
+	# Landing at /, console at /app/ (static export); unknown paths 404.
+	handle {
+		root * /opt/peak-web
+		file_server
+	}
+}
