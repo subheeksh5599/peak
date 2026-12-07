@@ -7,15 +7,17 @@
 //   3. simulates liquidation of every filled position and sends the ones the
 //      program accepts;
 //   4. once per closed hour, writes an audit line comparing the accepted
-//      count with SteamCharts' independent record for that hour.
+//   count with SteamCharts' independent record for that hour.
+// Keepers vote in voteOrder(hour): rotated hourly, so each source is in the
+// deciding pair two hours in three (see sources.mjs).
 // Every action is one JSON line in PEAK_LOG_FILE (and stdout).
 //
 // Env: SOLANA_RPC_URL, PEAK_KEEPER_KEYS (three keypair paths, comma separated,
 // in keeper order), PEAK_TICK_SECS, PEAK_LOG_FILE.
 
 import fs from 'node:fs';
-import { currentPlayers, topChart, history } from './steam.mjs';
-import { voteFor, needsVote, audit, auditedFromLog, SOURCES } from './sources.mjs';
+import { currentPlayers, topChart, history, communityInGame } from './steam.mjs';
+import { voteFor, voteOrder, needsVote, audit, auditedFromLog, SOURCES } from './sources.mjs';
 import { recent } from './logfile.mjs';
 import {
   connect, loadKeypair, readConfig, readMarkets, readPositions, vote, fill, settle,
@@ -52,17 +54,14 @@ const errText = (e) => {
 const audited = auditedFromLog(recent(LOG, 2000));
 
 async function readSources(appId, chart) {
-  const reads = { live: null, chart: null, history: null };
+  const reads = { live: null, chart: null, community: null };
   try { reads.live = await currentPlayers(appId); } catch (e) { log('source-failed', { appId, source: SOURCES[0], error: errText(e) }); }
   const row = chart?.ranks.find((r) => r.appId === appId);
   if (row) reads.chart = { players: row.players, readAt: chart.readAt };
+  try { reads.community = await communityInGame(appId); } catch (e) { log('source-failed', { appId, source: SOURCES[2], error: errText(e) }); }
+  // SteamCharts' hourly record: not a vote (it lags an hour), the audit's reference.
   let points = [];
-  try {
-    points = (await history(appId)).points;
-    reads.history = points.at(-1) ?? null;
-  } catch (e) {
-    log('source-failed', { appId, source: SOURCES[2], error: errText(e) });
-  }
+  try { points = (await history(appId)).points; } catch (e) { log('source-failed', { appId, source: 'steamcharts-hourly', error: errText(e) }); }
   return { reads, points };
 }
 
@@ -71,10 +70,10 @@ async function votePass(hour) {
   let chart = null;
   try { chart = await topChart(); } catch (e) { log('source-failed', { source: SOURCES[1], error: errText(e) }); }
   for (const m of markets) {
-    const waiting = KEEPERS.map((_, k) => needsVote(m, k, hour));
     const { reads, points } = await readSources(m.appId, chart);
-    for (let k = 0; k < KEEPERS.length; k++) {
-      if (!waiting[k]) continue;
+    let cur = m;
+    for (const k of voteOrder(hour, KEEPERS.length)) {
+      if (!needsVote(cur, k, hour)) continue;
       const players = voteFor(k, reads, hour);
       if (players == null) continue;
       try {
@@ -83,8 +82,10 @@ async function votePass(hour) {
       } catch (e) {
         log('vote-failed', { appId: m.appId, hour, keeper: k, players, error: errText(e) });
       }
+      // Re-read after each vote: once two agree the hour is closed and the rest stand down.
+      cur = { ...(await program.account.market.fetch(m.address)), address: m.address, appId: m.appId };
     }
-    const after = await program.account.market.fetch(m.address);
+    const after = cur === m ? await program.account.market.fetch(m.address) : cur;
     if (Number(after.lastHour) === hour && Number(m.lastHour) !== hour) {
       log(Number(after.held) > 0 ? 'hour-held' : 'hour-accepted', {
         appId: m.appId, hour, sample: Number(after.lastAccepted), held: Number(after.held),
