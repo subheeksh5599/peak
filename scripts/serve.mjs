@@ -14,10 +14,7 @@ const need = (k) => {
   if (!v) throw new Error(`set ${k}`);
   return v;
 };
-const ROOT = path.resolve(new URL('../web', import.meta.url).pathname);
-const PORT = Number(need('PEAK_WEB_PORT'));
-const API = need('PEAK_API_ORIGIN');
-const FAUCET = need('PEAK_FAUCET_ORIGIN');
+const WEB = path.resolve(new URL('../web', import.meta.url).pathname);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json', '.wasm': 'application/wasm', '.riv': 'application/octet-stream', '.ico': 'image/x-icon', '.mp4': 'video/mp4' };
 
 async function proxy(req, res, origin) {
@@ -36,18 +33,28 @@ async function proxy(req, res, origin) {
   }
 }
 
-http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://x');
-  if (url.pathname === '/api/faucet') return proxy(req, res, FAUCET);
-  if (url.pathname.startsWith('/api/')) return proxy(req, res, API);
-  if (url.pathname === '/app') { res.writeHead(301, { location: '/app/' }); return res.end(); }
-  let file = path.join(ROOT, decodeURIComponent(url.pathname));
-  if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
-  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
-  if (!fs.existsSync(file)) {
-    res.writeHead(404, { 'content-type': 'text/plain' });
-    return res.end('not found');
-  }
-  res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
-  fs.createReadStream(file).pipe(res);
-}).listen(PORT, () => console.log(JSON.stringify({ event: 'web-started', port: PORT, root: ROOT })));
+/** The site server over `root`, forwarding /api/* to `api` and /api/faucet to `faucet` (origins). */
+export function createWebServer({ root, api, faucet }) {
+  const ROOT = path.resolve(root);
+  return http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://x');
+    if (url.pathname === '/api/faucet') return proxy(req, res, faucet);
+    if (url.pathname.startsWith('/api/')) return proxy(req, res, api);
+    if (url.pathname === '/app') { res.writeHead(301, { location: '/app/' }); return res.end(); }
+    let file = path.join(ROOT, decodeURIComponent(url.pathname));
+    if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
+    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
+    if (!fs.existsSync(file)) {
+      res.writeHead(404, { 'content-type': 'text/plain' });
+      return res.end('not found');
+    }
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  });
+}
+
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
+  const PORT = Number(need('PEAK_WEB_PORT'));
+  createWebServer({ root: WEB, api: need('PEAK_API_ORIGIN'), faucet: need('PEAK_FAUCET_ORIGIN') })
+    .listen(PORT, () => console.log(JSON.stringify({ event: 'web-started', port: PORT, root: WEB })));
+}
