@@ -1,0 +1,122 @@
+// Test-USDC faucet for devnet. The only process that writes on a user's
+// request, so it is narrow: one key that holds just the test mint's
+// authority (not the admin key), fixed amounts, and limits per wallet, per
+// address and per day, kept in a state file so restarts do not reset them.
+//
+//   POST /api/faucet  {"wallet":"<base58>"}
+//     -> mints PEAK_FAUCET_USDC test USDC to the wallet's token account, and
+//        sends PEAK_FAUCET_SOL for fees when the wallet holds less than that
+//   GET  /api/faucet  -> amounts, limits and what is left today
+//
+// Env: SOLANA_RPC_URL, PEAK_FAUCET_KEY, PEAK_FAUCET_PORT, PEAK_FAUCET_USDC,
+// PEAK_FAUCET_SOL, PEAK_FAUCET_DAILY_SOL, PEAK_FAUCET_PER_IP_PER_DAY,
+// PEAK_FAUCET_STATE, PEAK_TRUST_PROXY (1 when behind a reverse proxy that sets X-Forwarded-For).
+
+import http from 'node:http';
+import fs from 'node:fs';
+import { LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction, sendAndConfirmTransaction } from '@solana/web3.js';
+import { getOrCreateAssociatedTokenAccount, mintTo, getMint } from '@solana/spl-token';
+import { connect, loadKeypair, readConfig } from './chain.mjs';
+
+const need = (k) => {
+  const v = process.env[k];
+  if (v == null || v === '') throw new Error(`set ${k} (see .env.example)`);
+  return v;
+};
+const DAY = 86_400_000;
+
+/** Limit bookkeeping, pure so it can be tested: may this wallet/ip claim at `now`? */
+export function decide(state, { wallet, ip, now, perIp, dailySol, solWanted }) {
+  const day = Math.floor(now / DAY);
+  if (state.day !== day) { state.day = day; state.solSent = 0; state.ips = {}; }
+  const last = state.wallets[wallet];
+  if (last && now - last < DAY) return { ok: false, reason: 'this wallet already claimed in the last 24 hours', retryAt: last + DAY };
+  if ((state.ips[ip] ?? 0) >= perIp) return { ok: false, reason: 'too many claims from this address today' };
+  const sendSol = solWanted > 0 && state.solSent + solWanted <= dailySol;
+  return { ok: true, sendSol };
+}
+
+export function record(state, { wallet, ip, now, sol }) {
+  state.wallets[wallet] = now;
+  state.ips[ip] = (state.ips[ip] ?? 0) + 1;
+  state.solSent += sol;
+}
+
+function main() {
+  const faucet = loadKeypair(need('PEAK_FAUCET_KEY'));
+  const { connection, program } = connect(need('SOLANA_RPC_URL'), faucet);
+  const PORT = Number(need('PEAK_FAUCET_PORT'));
+  const USDC = BigInt(Math.round(Number(need('PEAK_FAUCET_USDC')) * 1e6));
+  const SOL = Number(need('PEAK_FAUCET_SOL'));
+  const DAILY_SOL = Number(need('PEAK_FAUCET_DAILY_SOL'));
+  const PER_IP = Number(need('PEAK_FAUCET_PER_IP_PER_DAY'));
+  const STATE = need('PEAK_FAUCET_STATE');
+  const TRUST_PROXY = process.env.PEAK_TRUST_PROXY === '1';
+  const state = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE, 'utf8')) : { day: 0, solSent: 0, ips: {}, wallets: {} };
+  const save = () => fs.writeFileSync(STATE, JSON.stringify(state));
+  let mint = null;
+  let busy = Promise.resolve(); // one claim at a time: one signer, no nonce races, limits checked in order
+
+  const log = (event, data) => console.log(JSON.stringify({ at: new Date().toISOString(), event, ...data }));
+  const send = (res, code, body) => {
+    res.writeHead(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' });
+    res.end(JSON.stringify(body));
+  };
+
+  async function claim(wallet, ip) {
+    const owner = new PublicKey(wallet);
+    if (!PublicKey.isOnCurve(owner.toBytes())) throw Object.assign(new Error('not a wallet address'), { code: 400 });
+    const now = Date.now();
+    const balance = await connection.getBalance(owner);
+    const solWanted = balance < SOL * LAMPORTS_PER_SOL ? SOL : 0;
+    const d = decide(state, { wallet, ip, now, perIp: PER_IP, dailySol: DAILY_SOL, solWanted });
+    if (!d.ok) throw Object.assign(new Error(d.reason), { code: 429, retryAt: d.retryAt });
+    const ata = await getOrCreateAssociatedTokenAccount(connection, faucet, mint, owner);
+    const usdcTx = await mintTo(connection, faucet, mint, ata.address, faucet, USDC);
+    let solTx = null;
+    if (d.sendSol) {
+      solTx = await sendAndConfirmTransaction(connection, new Transaction().add(
+        SystemProgram.transfer({ fromPubkey: faucet.publicKey, toPubkey: owner, lamports: Math.round(SOL * LAMPORTS_PER_SOL) }),
+      ), [faucet]);
+    }
+    record(state, { wallet, ip, now, sol: d.sendSol ? SOL : 0 });
+    save();
+    log('claim', { wallet, usdc: Number(USDC) / 1e6, sol: d.sendSol ? SOL : 0, usdcTx, solTx });
+    return { wallet, usdc: Number(USDC) / 1e6, sol: d.sendSol ? SOL : 0, tokenAccount: ata.address.toBase58(), usdcTx, solTx };
+  }
+
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://x');
+    if (req.method === 'OPTIONS') return send(res, 204, null);
+    if (url.pathname !== '/api/faucet') return send(res, 404, { error: 'not found' });
+    if (req.method === 'GET') {
+      const sol = (await connection.getBalance(faucet.publicKey)) / LAMPORTS_PER_SOL;
+      return send(res, 200, { usdc: Number(USDC) / 1e6, sol: SOL, perWallet: 'once a day', perAddressPerDay: PER_IP, solLeftToday: Math.max(0, DAILY_SOL - (state.day === Math.floor(Date.now() / DAY) ? state.solSent : 0)), faucetSol: sol, mint: mint.toBase58() });
+    }
+    if (req.method !== 'POST') return send(res, 405, { error: 'POST {"wallet": "..."}' });
+    let body = '';
+    for await (const chunk of req) { body += chunk; if (body.length > 1_000) return send(res, 413, { error: 'too large' }); }
+    const ip = (TRUST_PROXY && req.headers['x-forwarded-for']?.split(',')[0].trim()) || req.socket.remoteAddress;
+    let wallet;
+    try { wallet = JSON.parse(body).wallet; } catch { return send(res, 400, { error: 'POST {"wallet": "..."}' }); }
+    const job = busy.then(() => claim(String(wallet ?? ''), ip));
+    busy = job.catch(() => {});
+    try {
+      return send(res, 200, await job);
+    } catch (e) {
+      const code = e.code ?? (/public key|base58/i.test(e.message) ? 400 : 502);
+      if (code === 502) log('claim-failed', { wallet, error: e.message.slice(0, 200) });
+      return send(res, code, { error: e.message.slice(0, 200), retryAt: e.retryAt ?? null });
+    }
+  });
+
+  readConfig(program).then(async (config) => {
+    if (!config) throw new Error('PEAK is not initialised on this cluster');
+    mint = config.collateralMint;
+    const info = await getMint(connection, mint);
+    if (!info.mintAuthority?.equals(faucet.publicKey)) throw new Error(`the faucet key ${faucet.publicKey.toBase58()} is not the mint authority of ${mint.toBase58()}`);
+    server.listen(PORT, () => log('faucet-started', { port: PORT, mint: mint.toBase58(), faucet: faucet.publicKey.toBase58() }));
+  }).catch((e) => { log('faucet-crashed', { error: e.message }); process.exit(1); });
+}
+
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) main();

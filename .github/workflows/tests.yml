@@ -1,0 +1,37 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  keeper:
+    name: keeper, math, faucet, live Steam
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --test keeper/test/index.test.mjs keeper/test/sources.test.mjs keeper/test/math.test.mjs keeper/test/faucet.test.mjs
+      - name: live Steam API (network; a Steam outage fails this step, not the others)
+        run: node --test keeper/test/live.test.mjs
+
+  program:
+    name: program rules (LiteSVM)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.89.0
+      - uses: Swatinem/rust-cache@v2
+      - name: install Solana CLI (cargo build-sbf)
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: build the program
+        run: cargo build-sbf --manifest-path programs/peak/Cargo.toml --sbf-out-dir target/deploy
+      - name: rule tests against the compiled program
+        run: cargo test -p peak --test rules

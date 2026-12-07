@@ -8,15 +8,18 @@
 //   4. funds each keeper with PEAK_KEEPER_SOL for fees
 //   5. mints PEAK_SEED_LIQUIDITY test USDC to the admin and deposits it as the
 //      first liquidity
+//   6. hands the test mint's authority to the faucet key (PEAK_FAUCET_KEY), so
+//      the server that hands out test USDC never holds the admin key, and
+//      tops the faucet up to PEAK_FAUCET_FUND_SOL
 // Writes what it did to deploy/<cluster>.json.
 //
 // Env: SOLANA_RPC_URL, PEAK_CLUSTER, PEAK_ADMIN_KEY, PEAK_KEEPER_KEYS,
 // PEAK_SETUP_MARKETS, PEAK_KEEPER_SOL, PEAK_SEED_LIQUIDITY,
-// PEAK_MIN_PLAYERS, PEAK_MIN_PLAYERS_FREE.
+// PEAK_MIN_PLAYERS, PEAK_MIN_PLAYERS_FREE, PEAK_FAUCET_KEY, PEAK_FAUCET_FUND_SOL.
 
 import fs from 'node:fs';
 import { LAMPORTS_PER_SOL, SystemProgram, Transaction, sendAndConfirmTransaction } from '@solana/web3.js';
-import { createMint, getOrCreateAssociatedTokenAccount, mintTo, TOKEN_PROGRAM_ID } from '@solana/spl-token';
+import { createMint, getOrCreateAssociatedTokenAccount, mintTo, getMint, setAuthority, AuthorityType, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import {
   connect, loadKeypair, readConfig, readMarkets, configPda, vaultPda, lpMintPda, marketPda, BN, PublicKey,
 } from '../keeper/src/chain.mjs';
@@ -155,6 +158,29 @@ if (!lpSupply) {
   step('seed-liquidity', { usdc: seed, tx });
 } else {
   step('seed-liquidity', { existingLpSupply: lpSupply });
+}
+save();
+
+// 6. faucet
+const faucet = loadKeypair(need('PEAK_FAUCET_KEY'));
+out.faucet = faucet.publicKey.toBase58();
+const mintInfo = await getMint(connection, mint);
+if (mintInfo.mintAuthority?.equals(admin.publicKey)) {
+  const tx = await setAuthority(connection, admin, mint, admin, AuthorityType.MintTokens, faucet.publicKey);
+  out.faucetAuthorityTx = tx;
+  step('faucet-authority', { faucet: out.faucet, tx });
+} else {
+  step('faucet-authority', { existing: mintInfo.mintAuthority?.toBase58() ?? null });
+}
+const fundSol = Number(need('PEAK_FAUCET_FUND_SOL'));
+const faucetBal = await connection.getBalance(faucet.publicKey);
+if (faucetBal < fundSol * LAMPORTS_PER_SOL / 2) {
+  const tx = await sendAndConfirmTransaction(connection, new Transaction().add(SystemProgram.transfer({
+    fromPubkey: admin.publicKey, toPubkey: faucet.publicKey, lamports: Math.round(fundSol * LAMPORTS_PER_SOL - faucetBal),
+  })), [admin]);
+  step('faucet-funded', { sol: fundSol, tx });
+} else {
+  step('faucet-funded', { existingSol: faucetBal / LAMPORTS_PER_SOL });
 }
 save();
 step('done', { file: `deploy/${CLUSTER}.json` });

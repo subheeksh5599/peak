@@ -54,5 +54,7 @@
   "seedLiquidity": {
     "usdc": 100000,
     "tx": "4P4d9Stx58JYp7XYxmCn3RZf6gXaxc3LumJ5BHnnj6Q7ieg1K7ypP6PnpR95j3aPgdzZo4nerHVmPQn3MYNKiTXs"
-  }
+  },
+  "faucet": "48QTtQiwsdEP4ESxLjod8ibyZ9fcXt7TE5jKURJNwkyw",
+  "faucetAuthorityTx": "2gTsBn8jrTi85F3RPCB5u4AuBbEX2egbLCTi5VcN4VAsSx8F94TRGF7S6QTaVX7AtaYdts9UYjQe8TBuQcxEovkq"
 }

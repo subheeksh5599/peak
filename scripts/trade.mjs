@@ -1,7 +1,7 @@
 // Trade PEAK from the command line: the same instructions the app will send.
 //
 //   node scripts/trade.mjs markets
-//   node scripts/trade.mjs faucet <wallet> <usdc>            (admin key: mints test USDC)
+//   node scripts/trade.mjs faucet <wallet> <usdc>            (faucet key: mints test USDC)
 //   node scripts/trade.mjs open <appId> <long|short> <usdc> <leverage> [id]
 //   node scripts/trade.mjs close <appId> <id>
 //   node scripts/trade.mjs cancel <appId> <id>
@@ -9,7 +9,7 @@
 //   node scripts/trade.mjs deposit <usdc>
 //   node scripts/trade.mjs withdraw <lpShares>
 //
-// Env: SOLANA_RPC_URL, PEAK_TRADER_KEY (PEAK_ADMIN_KEY for faucet).
+// Env: SOLANA_RPC_URL, PEAK_TRADER_KEY (PEAK_FAUCET_KEY for faucet).
 // Fills and settlements happen when the keeper cranks them after the next hour.
 
 import { SystemProgram } from '@solana/web3.js';
@@ -28,7 +28,7 @@ const [cmd, ...args] = process.argv.slice(2);
 const USDC = 1_000_000;
 const usdc = (x) => new BN(Math.round(Number(x) * USDC));
 const fmt = (micro) => (Number(micro) / USDC).toFixed(6);
-const signer = loadKeypair(need(cmd === 'faucet' ? 'PEAK_ADMIN_KEY' : 'PEAK_TRADER_KEY'));
+const signer = loadKeypair(need(cmd === 'faucet' ? 'PEAK_FAUCET_KEY' : 'PEAK_TRADER_KEY'));
 const { connection, program } = connect(need('SOLANA_RPC_URL'), signer);
 const config = await readConfig(program);
 if (!config) throw new Error('PEAK is not set up on this cluster');
