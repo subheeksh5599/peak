@@ -4,8 +4,8 @@
 
 ### Go long or short on how many people are playing a game.
 
-[![Stage](https://img.shields.io/badge/stage-program%20%2B%20index%20built,%20not%20deployed-f59e0b)](#live-status)
-![Tests](https://img.shields.io/badge/tests-39%20passing-2ecc71)
+[![Stage](https://img.shields.io/badge/stage-live%20on%20devnet,%20app%20not%20built-f59e0b)](#live-status)
+![Tests](https://img.shields.io/badge/tests-43%20passing-2ecc71)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 ![Stack](https://img.shields.io/badge/Solana%20·%20Anchor%201.2%20·%20Steam%20Web%20API%20·%20Node-14151a)
 
@@ -17,7 +17,7 @@
 
 </div>
 
-> **Status: the on-chain program and the index are built and tested; nothing is deployed yet.** The program's rules pass 27 tests in a local Solana VM, and the index code passes 12 tests, 5 of them against Steam's live data. The devnet deployment, the hourly keeper loop and the trading app are not built. Every row below says which is which.
+> **Status: the program is live on Solana devnet and the keepers have been posting real Steam counts since 7 December 2026, 16:30 UTC.** Program [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet). Five markets, listed by the listing rule from that hour's Steam chart. A market starts trading once it has 6 accepted hours. Trading works today from the command line (`scripts/trade.mjs`); the web app is not built. The program's rules pass 27 tests in a local Solana VM and the keeper code passes 16, 5 of them against Steam's live data.
 
 Every game on Steam has a public number: how many people are playing it right now. Counter-Strike 2 had 1,069,335 at 15:18 UTC on 7 December 2026. PEAK turns that number into a market. Think a new release is about to take off? Go long. Think a hyped game is dead in two weeks? Go short. Players, streamers and studios argue about this every day. PEAK lets them put a price on it, with leverage, and get out whenever they want.
 
@@ -34,9 +34,11 @@ the PEAK index  = the mean of the last 24 hourly counts, computed on chain: wors
 | Index, cross-check, breaker and listing rule `keeper/src/index.mjs` | **Built, tested** | 7 unit tests in `keeper/test/index.test.mjs` |
 | Steam and SteamCharts readers `keeper/src/steam.mjs` | **Live** | 5 tests against the real APIs in `keeper/test/live.test.mjs` |
 | Risk numbers measured on live data | **Done** | `experiments/measure.mjs`, results in [EVIDENCE.md](docs/EVIDENCE.md#live-data-re-run-experimentsmeasuremjs-to-reproduce-values-move-every-hour) |
-| Program on devnet | **Not deployed** | nothing yet |
-| Crank for fills and settlements | **Not built** (the instructions exist; nothing calls them on a schedule yet) | nothing yet |
-| Hourly keeper loop posting samples on chain | **Not built** | nothing yet |
+| Program on devnet | **Live** | [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet); addresses and setup transactions in [`deploy/devnet.json`](deploy/devnet.json) |
+| Three keepers voting every hour from three sources `keeper/src/run.mjs` | **Live** since 7 Dec 2026 16:30 UTC, pass every 5 minutes on an always-on server | each keeper's votes are on chain, e.g. keeper 0 [`24B7p3yC…CGwh`](https://explorer.solana.com/address/24B7p3yCQ56KEK6wEqDTDqG2R5xjQk5njj27BMCjCGwh?cluster=devnet) |
+| Crank for fills and settlements, liquidation bot | **Live** in the same process | `filled` / `settled` / `liquidated` lines in the keeper log |
+| Read API for the app (markets, keeper log, audit against SteamCharts) `keeper/src/api.mjs` | **Live** next to the keeper | `GET /api/health`, `/api/markets`, `/api/log`, `/api/audit` |
+| Command-line trading `scripts/trade.mjs` | **Built**, used on a local validator and devnet | see [Run it on devnet](#run-it-on-devnet) |
 | Trading app | **Not built** | nothing yet |
 
 ## The 20-second pitch
@@ -52,6 +54,7 @@ The count is public, so a market on it has to stop people trading what they can 
 - [Live status](#live-status)
 - [The 20-second pitch](#the-20-second-pitch)
 - [▶ See it in one command](#-see-it-in-one-command)
+- [Run it on devnet](#run-it-on-devnet)
 - [What PEAK is NOT](#what-peak-is-not)
 - [The problem I set out to solve](#the-problem-i-set-out-to-solve)
 - [What I built](#what-i-built)
@@ -71,7 +74,7 @@ The count is public, so a market on it has to stop people trading what they can 
 
 ## ▶ See it in one command
 
-The index tests, including five against Steam's live API (network only, no key, no wallet):
+The keeper and index tests, including five against Steam's live API (network only, no key, no wallet):
 
 ```
 $ npm test
@@ -79,26 +82,30 @@ $ npm test
 > peak@0.1.0 test
 > node --test keeper/test/
 
-✔ hourly keeps the last reading of each hour inside the window (3.185792ms)
-✔ rolling index refuses to quote a thin window (0.598667ms)
-✔ rolling index cancels a daily cycle (2.777792ms)
-✔ cross-check refuses stale history and disagreeing sources (0.603458ms)
-✔ breaker holds a one-hour spike and drops it when the next hour does not confirm (0.190458ms)
-✔ breaker accepts a launch spike once the next hour confirms it (0.099542ms)
-✔ listing refuses free games that idle accounts could prop up (0.192542ms)
-✔ Steam returns a live count for Counter-Strike 2 (193.491292ms)
-✔ Steam's top-100 chart lists 100 games (331.20375ms)
-✔ store facts mark Counter-Strike 2 as free to play (473.101167ms)
-✔ SteamCharts history yields a full 24-hour index for Counter-Strike 2 (359.2035ms)
-✔ Steam's live count and the latest SteamCharts hour agree (53.627583ms)
-ℹ tests 12
+✔ hourly keeps the last reading of each hour inside the window (0.654ms)
+✔ rolling index refuses to quote a thin window (0.099125ms)
+✔ rolling index cancels a daily cycle (0.50225ms)
+✔ cross-check refuses stale history and disagreeing sources (0.080416ms)
+✔ breaker holds a one-hour spike and drops it when the next hour does not confirm (0.068292ms)
+✔ breaker accepts a launch spike once the next hour confirms it (0.04375ms)
+✔ listing refuses free games that idle accounts could prop up (0.06125ms)
+✔ Steam returns a live count for Counter-Strike 2 (94.603417ms)
+✔ Steam's top-100 chart lists 100 games (365.931708ms)
+✔ store facts mark Counter-Strike 2 as free to play (403.208459ms)
+✔ SteamCharts history yields a full 24-hour index for Counter-Strike 2 (319.676291ms)
+✔ Steam's live count and the latest SteamCharts hour agree (268.663583ms)
+✔ each keeper votes its own source, only for readings taken in that hour (0.393584ms)
+✔ a missing or zero reading is no vote (0.06575ms)
+✔ a keeper does not vote twice, nor for an hour the chain already closed (0.06775ms)
+✔ the audit compares the accepted count with the independent hourly record (0.754584ms)
+ℹ tests 16
 ℹ suites 0
-ℹ pass 12
+ℹ pass 16
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 1555.154167
+ℹ duration_ms 1493.61625
 ```
 
 The program's rules, run against the compiled program in a local Solana VM (needs the Solana and Anchor toolchains; run `anchor build` first):
@@ -178,12 +185,36 @@ Listed | players now | 24h index | daily swing of a spot reading | worst 1h inde
   Phantom Blade Zero | 71,579 | 34,993 | 503.4% | 8.22% | 729
 ```
 
+## Run it on devnet
+
+Everything below sends real devnet transactions to the deployed program. Copy `.env.example` to `.env` and set `SOLANA_RPC_URL=https://api.devnet.solana.com` and `PEAK_TRADER_KEY` (any keypair with a little devnet SOL).
+
+```bash
+npm run trade -- markets                        # every market: samples, index, drift target, open interest
+npm run trade -- open 730 long 100 2            # 100 test USDC, 2x long Counter-Strike 2; fills after the next hour
+npm run trade -- positions                      # pending -> open once the keeper cranks the fill
+npm run trade -- close 730 <id>                 # settles at the first price after this hour
+npm run trade -- deposit 500                    # provide liquidity at the pool's marked-to-market value
+```
+
+Test USDC is a mint the admin controls (`faucet` command, admin key only); the app will hand it out from a page.
+
+To run your own copy from scratch: `anchor build`, deploy, then `npm run setup` (creates the test USDC mint, calls `init_config` with [`deploy/params.devnet.json`](deploy/params.devnet.json), lists games that pass the listing rule on the live chart, funds the keepers, seeds liquidity) and `npm run keeper`. `deploy/keeper-vps.sh` puts the keeper and the read API on a Linux box under pm2.
+
+What one keeper pass looks like on devnet (`/var/log/peak/keeper.jsonl`, trimmed):
+
+```
+{"event":"vote","appId":2868840,"hour":499072,"keeper":0,"source":"steam-live","players":79219,"tx":"2oMuaR2j…"}
+{"event":"vote","appId":2868840,"hour":499072,"keeper":1,"source":"steam-top-chart","players":81644,"tx":"…"}
+{"event":"hour-accepted","appId":2868840,"hour":499072,"sample":79219,"held":0,"samples":1}
+```
+
 ## What PEAK is NOT
 
 - **Not a bet on who wins a match.** It trades how many people play, not results.
 - **Not a yes/no ticket.** There is no expiry; you hold a position and close it when you like.
 - **Not a new idea outside games.** Perpetuals on a number nobody can buy (a price index, a rate) are an old tool. What is new here is the number: a game's live audience, with an index built so the daily cycle and idle-account farms cannot be traded.
-- **Not live.** See the [honesty table](#whats-real-vs-pending--the-honesty-table).
+- **Not on mainnet.** It runs on devnet with test USDC. See the [honesty table](#whats-real-vs-pending--the-honesty-table).
 
 ## The problem I set out to solve
 
@@ -303,9 +334,10 @@ The mean of the last 24 accepted hourly counts of players **in the game** (Steam
 | Index math, cross-check, breaker, listing rule (keeper side) | Real, tested | `keeper/test/index.test.mjs`, 7 passing |
 | Reading Steam and SteamCharts | Real, tested against the live APIs | `keeper/test/live.test.mjs`, 5 passing |
 | Measured swings, index moves, listing results | Real, from 7 Dec 2026 data | `experiments/measure.mjs`, [EVIDENCE.md](docs/EVIDENCE.md) |
-| Devnet deployment | **Pending** | nothing yet |
-| Keeper loop that posts samples on chain every hour | **Pending** | nothing yet |
-| Trading app | **Pending** | nothing yet |
+| Devnet deployment | Real, live | [`deploy/devnet.json`](deploy/devnet.json), program [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet) |
+| Keepers voting every hour, crank, liquidation bot | Real, live on an always-on server since 7 Dec 2026 16:30 UTC | votes on chain from the three keeper keys in `deploy/devnet.json` |
+| Keeper logic: which source each keeper votes, no double votes, audit | Real, tested | `keeper/test/sources.test.mjs`, 4 passing |
+| Trading app | **Pending** | nothing yet; `scripts/trade.mjs` sends the same instructions |
 | Independent keeper operators (quorum code is built; today all keys would be run by me) | **Pending, day-one check** | [DESIGN.md §7](docs/DESIGN.md#7-who-controls-what) |
 | Pool value counts unrealised profit and loss | Real, tested | `an_lp_cannot_leave_ahead_of_a_loss_the_pool_already_carries` |
 | Audit | None | — |
@@ -330,6 +362,8 @@ The mean of the last 24 accepted hourly counts of players **in the game** (Steam
 
 ## Limitations
 
+- **The devnet index starts after 6 hours, not 24.** So the markets could trade before the submission deadline, devnet requires 6 accepted hours (`min_samples` in `deploy/params.devnet.json`). Until 24 hours exist, the index is the mean of fewer hours and still carries part of the daily cycle. The drift target needs 27 hours of history; until then it equals the index.
+- **In practice two Steam services carry the vote.** SteamCharts' newest hourly point is usually about 70 minutes old, so keeper 2 rarely has a reading inside the hour being voted, and the 2-of-3 quorum is met by Steam's per-game count and Steam's top-100 chart. They are separate Steam services and differed by up to 8% in testing (tolerance 10%), but both come from Steam. SteamCharts is still checked after every hour (`audit` lines).
 - **The keepers are mine for now.** The quorum code is built and tested, but until other people run keeper keys, three keys run by one person are one point of trust. Every vote is public and SteamCharts is a second record anyone can check against.
 - **Some predictability is left.** After drift funding, the best chart-reading strategy on a month of data makes up to 0.33% before fees (under the 0.2% round-trip fee plus premium), and a contrarian who holds a full day against yesterday's trend makes up to 0.73%. The funding settings were fitted on one month of 15 games.
 - **A patient bot farm on a big free game** could still move the index over a full day. The listing threshold and the open-interest cap make that cost more than it can win, on the measured numbers; not impossible.
@@ -351,6 +385,17 @@ keeper/test/index.test.mjs      7 unit tests
 keeper/test/live.test.mjs       5 tests against the live APIs
 experiments/measure.mjs         measures swings, index moves and listings on today's chart
 experiments/drift.mjs           replays real history to check whether chart readers beat the market
+keeper/src/run.mjs              the keeper: three keys vote, crank fills and settlements, liquidate
+keeper/src/sources.mjs          which source each keeper votes; the SteamCharts audit
+keeper/src/chain.mjs            PDAs, reads and instructions for the program
+keeper/src/api.mjs              read-only API: markets, keeper log, audit
+keeper/idl/peak.json            the program's interface
+keeper/test/sources.test.mjs    4 keeper-logic tests
+scripts/setup.mjs               idempotent cluster setup: mint, config, markets, keepers, seed liquidity
+scripts/trade.mjs               trade from the command line
+deploy/params.devnet.json       the risk parameters live on devnet
+deploy/devnet.json              every devnet address and setup transaction
+deploy/keeper-vps.sh            ships keeper + API to a Linux box under pm2
 docs/DESIGN.md                  rules, roles, threats, day-one checks
 docs/EVIDENCE.md                every figure with its source
 docs/PITCH.md                   the full pitch
@@ -368,7 +413,8 @@ See [docs/BUILD.md](docs/BUILD.md): devnet deploy, the hourly keeper loop, the t
 | Program rules | `cargo test -p peak --test rules` | 27 |
 | Index unit tests | `node --test keeper/test/index.test.mjs` | 7 |
 | Live data | `node --test keeper/test/live.test.mjs` | 5 |
-| **Total** | | **39** |
+| Keeper logic | `node --test keeper/test/sources.test.mjs` | 4 |
+| **Total** | | **43** |
 
 ## License
 

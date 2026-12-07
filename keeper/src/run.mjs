@@ -154,7 +154,16 @@ async function main() {
   log('keeper-started', { keepers: onChain, quorum: config.params.quorum, mint: mint.toBase58(), tick: TICK });
 
   for (;;) {
-    const hour = clockHour(Date.now() / 1000);
+    // The program checks hours against its own clock, which can trail wall time;
+    // vote for the hour the chain is in, or the vote is refused as HourInFuture.
+    let hour;
+    try {
+      hour = clockHour(await connection.getBlockTime(await connection.getSlot('confirmed')));
+    } catch (e) {
+      log('pass-failed', { error: `chain clock: ${errText(e)}` });
+      await new Promise((r) => setTimeout(r, TICK * 1000));
+      continue;
+    }
     try {
       await votePass(hour);
       await crankPass(mint, liq.address);

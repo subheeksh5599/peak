@@ -98,6 +98,7 @@ The keepers are the trust point. One keeper cannot move the index: an hour needs
 | Riding a rise everyone can see coming | drift funding (§3, §5), test `riding_a_trend_anyone_can_see_earns_about_nothing`, replay `experiments/drift.mjs` |
 | Faking players to move a big position | open interest capped at `oi_per_player` per player (§3), test `open_interest_is_capped_by_the_player_count` |
 | Steam API outage | No sample posted; the index goes stale and trading stops (`IndexStale`) rather than trading on old data |
+| The chain's clock trails wall time | The keeper votes for the hour the chain is in (`getBlockTime`), never the server's; found when a local validator ran 303 s behind and refused every vote as `HourInFuture` |
 | Pool cannot pay a winner | Profit cap reserved per position; LP withdrawals limited to free liquidity |
 | LP withdraws ahead of known losses | Pool marked to market (§4), test `an_lp_cannot_leave_ahead_of_a_loss_the_pool_already_carries` |
 | Game is delisted or dies | Index falls toward zero; shorts profit up to the cap |
@@ -106,5 +107,6 @@ The keepers are the trust point. One keeper cannot move the index: an hour needs
 
 1. ✅ Program builds and its 27 rules pass in a local SVM test suite.
 2. ✅ Drift funding checked against a month of real data for 15 games (`experiments/drift.mjs`).
-3. Program deploys to devnet; one market fills its window from the live keepers.
-4. Keeper keys run by independent operators.
+3. ✅ Program deployed to devnet; keepers live since 7 Dec 2026 16:30 UTC.
+4. A market reaches a ready index on devnet and a trade fills and settles there.
+5. Keeper keys run by independent operators.
