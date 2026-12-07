@@ -1,19 +1,34 @@
 import { useEffect, useMemo, useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { ResponsiveContainer, ComposedChart, Line, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
+import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Panel, Reading, Stat, TxLink, reportError, reportTx } from "@/components/bits";
+import { NONE, Panel, Reading, Stat, TxLink, reportError, reportTx } from "@/components/bits";
 import { useMint, useSigner, useWalletBalances } from "@/components/wallet";
-import { useApi, type Market, type Config } from "@/lib/api";
+import { useApi, dedupeLog, type Market, type Config } from "@/lib/api";
 import { useBalances } from "@/lib/balances";
 import { openPosition } from "@/lib/chain";
 import { players, price, usdc, hourLabel, steamArt, steamStore, explorerAddr, bps, pct } from "@/lib/format";
 
 const USDC = 1_000_000;
+
+/** Round axis steps (1, 2 or 5 times a power of ten) around the values actually read. */
+function niceScale(lo: number, hi: number) {
+  const span = Math.max(hi - lo, Math.abs(hi) * 0.01, 1);
+  const raw = span / 4;
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map((k) => k * pow).find((s) => s >= raw) ?? 10 * pow;
+  const start = Math.max(0, Math.floor(lo / step) * step);
+  const end = Math.ceil(hi / step) * step === start ? start + step : Math.ceil(hi / step) * step;
+  const ticks: number[] = [];
+  for (let v = start; v <= end + step / 2; v += step) ticks.push(v);
+  return { domain: [start, end] as [number, number], ticks };
+}
+
+const AXIS_TICK = { fontSize: 12, fill: "var(--muted-foreground)", fontFamily: "var(--font-mono)" };
 
 function HistoryChart({ appId }: { appId: number }) {
   const rows = useApi((s) => s.history[appId]);
@@ -24,31 +39,36 @@ function HistoryChart({ appId }: { appId: number }) {
     return () => clearInterval(t);
   }, [appId, load]);
   const data = useMemo(
-    () => (rows ?? []).map((r) => ({ hour: hourLabel(r.hour).slice(0, 5), players: r.sample, index: r.index || null, held: r.accepted ? null : r.sample })),
+    () => (rows ?? []).map((r) => ({ hour: hourLabel(r.hour).slice(0, 5), players: r.sample, index: r.index || null })),
     [rows],
   );
   if (!rows) return <Reading what="Reading the hourly record" />;
   if (rows.length === 0) return <Reading what="No hour accepted yet" />;
-  const lo = Math.min(...data.map((d) => d.players));
-  const hi = Math.max(...data.map((d) => d.players));
-  const pad = Math.max(1, (hi - lo) * 0.2);
+  const values = data.flatMap((d) => (d.index ? [d.players, d.index] : [d.players]));
+  const { domain, ticks } = niceScale(Math.min(...values), Math.max(...values));
+  const hasIndex = data.some((d) => d.index);
   return (
-    <div className="h-72 w-full">
-      <ResponsiveContainer>
-        <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-          <CartesianGrid vertical={false} stroke="rgb(19 19 19 / 0.07)" />
-          <XAxis dataKey="hour" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: "#5c6163", fontFamily: "Diatype Mono" }} minTickGap={24} />
-          <YAxis domain={[Math.max(0, lo - pad), hi + pad]} tickLine={false} axisLine={false} width={72} tick={{ fontSize: 12, fill: "#5c6163", fontFamily: "Diatype Mono" }} tickFormatter={(v: number) => Math.round(v).toLocaleString("en-US")} />
-          <Tooltip
-            cursor={{ fill: "rgb(19 19 19 / 0.04)" }}
-            contentStyle={{ background: "#f8f9f9", border: "1px solid rgb(19 19 19 / 0.1)", borderRadius: 10, fontFamily: "Diatype Mono", fontSize: 12 }}
-            formatter={(v, name) => [Number(v).toLocaleString("en-US"), name === "players" ? "Players that hour" : name === "index" ? "24h index" : "Held jump"]}
-          />
-          <Bar dataKey="players" fill="#b9bfc1" radius={[3, 3, 0, 0]} maxBarSize={18} isAnimationActive={false} />
-          <Line dataKey="index" stroke="#131313" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
-        </ComposedChart>
-      </ResponsiveContainer>
-      <p className="mt-2 text-sm text-muted-foreground">Bars: the count two keepers agreed on each hour. Line: the 24h index trades settle on, once {rows.length < 24 ? "enough hours exist" : "a day exists"}.</p>
+    <div className="flex flex-col gap-3">
+      <div className="h-72 w-full">
+        <ResponsiveContainer>
+          <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+            <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
+            <XAxis dataKey="hour" tickLine={false} axisLine={false} tick={AXIS_TICK} minTickGap={24} padding={{ left: 12, right: 12 }} />
+            <YAxis domain={domain} ticks={ticks} tickLine={false} axisLine={false} width={76} tick={AXIS_TICK} tickFormatter={(v: number) => Math.round(v).toLocaleString("en-US")} />
+            <Tooltip
+              cursor={{ stroke: "var(--chart-grid)" }}
+              contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, fontFamily: "var(--font-mono)", fontSize: 12 }}
+              formatter={(v, name) => [Number(v).toLocaleString("en-US"), name === "players" ? "Players that hour" : "24h index"]}
+            />
+            <Line dataKey="players" stroke="var(--chart-count)" strokeWidth={1} dot={{ r: 2.5, fill: "var(--chart-count)", strokeWidth: 0 }} activeDot={{ r: 4, strokeWidth: 0, fill: "var(--chart-count)" }} isAnimationActive={false} />
+            <Line dataKey="index" stroke="var(--foreground)" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
+        <li className="flex items-center gap-2"><span aria-hidden="true" className="h-px w-4 bg-(--chart-count)" />Players each hour, as two keepers agreed</li>
+        <li className="flex items-center gap-2"><span aria-hidden="true" className="h-0.5 w-4 bg-foreground" />24h index trades settle on{hasIndex ? "" : `, drawn once ${rows.length < 24 ? "enough hours exist" : "a day exists"}`}</li>
+      </ul>
     </div>
   );
 }
@@ -109,7 +129,7 @@ function Ticket({ m, config }: { m: Market; config: Config }) {
   }
 
   return (
-    <Panel title="Place an order" className="lg:sticky lg:top-20">
+    <Panel title="Place an order" className="lg:sticky lg:top-20 lg:self-start">
       <div className="flex flex-col gap-5">
         <ToggleGroup value={[side]} onValueChange={(v: string[]) => v[0] && setSide(v[0] as "long" | "short")} className="grid w-full grid-cols-2" variant="outline">
           <ToggleGroupItem value="long" className="data-pressed:bg-long data-pressed:text-white">Long: players rise</ToggleGroupItem>
@@ -117,7 +137,7 @@ function Ticket({ m, config }: { m: Market; config: Config }) {
         </ToggleGroup>
 
         <label className="flex flex-col gap-2">
-          <span className="flex justify-between text-sm"><span>Collateral</span><span className="num text-muted-foreground">You have {balance == null ? "—" : usdc(balance.toString())}</span></span>
+          <span className="flex justify-between text-sm"><span>Collateral</span><span className="num text-muted-foreground">You have {balance == null ? NONE : usdc(balance.toString())}</span></span>
           <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} className="num h-10" aria-label="Collateral in test USDC" />
         </label>
 
@@ -126,12 +146,12 @@ function Ticket({ m, config }: { m: Market; config: Config }) {
           <Slider value={[lev]} min={1} max={maxLev} step={0.5} onValueChange={(v) => setLev(Array.isArray(v) ? v[0] : (v as number))} thumbLabel="Leverage" />
         </div>
 
-        <dl className="num grid grid-cols-2 gap-y-2 text-sm">
-          <dt className="text-muted-foreground">Fee</dt><dd className="text-right">{fee.toFixed(2)}</dd>
-          <dt className="text-muted-foreground">Size</dt><dd className="text-right">{size.toLocaleString("en-US", { maximumFractionDigits: 2 })}</dd>
-          <dt className="text-muted-foreground">Fills at</dt><dd className="text-right">{hourLabel(nextHour)} index</dd>
-          <dt className="text-muted-foreground">Liquidated near</dt><dd className="text-right">{liq ? players(liq) : "—"}</dd>
-          <dt className="text-muted-foreground">Most it can win</dt><dd className="text-right">{(size * Number(p.maxProfitBps) / 10_000).toLocaleString("en-US", { maximumFractionDigits: 2 })}</dd>
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+          <dt className="text-muted-foreground">Fee</dt><dd className="num text-right">{fee.toFixed(2)}</dd>
+          <dt className="text-muted-foreground">Size</dt><dd className="num text-right">{size.toLocaleString("en-US", { maximumFractionDigits: 2 })}</dd>
+          <dt className="text-muted-foreground">Fills at</dt><dd className="num text-right">{hourLabel(nextHour)} index</dd>
+          <dt className="text-muted-foreground">Liquidated near</dt><dd className="num text-right">{liq ? players(liq) : NONE}</dd>
+          <dt className="text-muted-foreground">Most it can win</dt><dd className="num text-right">{(size * Number(p.maxProfitBps) / 10_000).toLocaleString("en-US", { maximumFractionDigits: 2 })}</dd>
         </dl>
 
         <Button size="lg" disabled={!!problem || busy} onClick={place} data-testid="place-order">
@@ -150,7 +170,7 @@ export function MarketPage({ appId }: { appId: number }) {
   if (!markets || !config) return <Reading />;
   if (!m) return <Reading what={`No market for Steam app ${appId}`} />;
   const trend = m.index > 0 && m.target !== m.index ? m.target / m.index - 1 : null;
-  const votes = (log ?? []).filter((l) => l.appId === appId && (l.event === "vote" || l.event === "hour-accepted" || l.event === "audit")).slice(-12).reverse();
+  const votes = dedupeLog(log ?? []).filter((l) => l.appId === appId && (l.event === "vote" || l.event === "hour-accepted" || l.event === "audit")).slice(-12).reverse();
 
   return (
     <div className="flex flex-col gap-6">
@@ -158,18 +178,19 @@ export function MarketPage({ appId }: { appId: number }) {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 flex-col gap-6">
           <section className="overflow-hidden rounded-xl border bg-card">
-            <div className="grid grid-cols-1 md:grid-cols-[280px_minmax(0,1fr)]">
-              <img src={steamArt(m.appId)} alt={`${m.name} on Steam`} className="aspect-[460/215] w-full object-cover md:h-full" />
+            <div className="grid grid-cols-1 xl:grid-cols-[280px_minmax(0,1fr)]">
+              <img src={steamArt(m.appId)} alt={`${m.name} on Steam`} className="aspect-[460/215] w-full object-cover xl:h-full" />
               <div className="flex flex-col justify-between gap-4 p-5">
                 <div>
-                  <h2 className="text-2xl font-medium">{m.name}</h2>
-                  <p className="text-sm text-muted-foreground">{m.free ? "Free to play" : "Paid"} · <a className="hover:text-foreground" href={steamStore(m.appId)} target="_blank" rel="noreferrer">Steam app {m.appId}</a> · <a className="hover:text-foreground" href={explorerAddr(m.address)} target="_blank" rel="noreferrer">market account <ExternalLink className="inline size-3" /></a></p>
+                  <h2 className="mb-1 text-2xl font-medium">{m.name}</h2>
+                  <p className="text-sm text-muted-foreground">{m.free ? "Free to play" : "Paid"} on Steam, <a className="underline-offset-4 transition-colors hover:text-foreground hover:underline" href={steamStore(m.appId)} target="_blank" rel="noreferrer">app {m.appId}</a></p>
+                  <p className="text-sm text-muted-foreground"><a className="inline-flex items-center gap-1 whitespace-nowrap underline-offset-4 transition-colors hover:text-foreground hover:underline" href={explorerAddr(m.address)} target="_blank" rel="noreferrer">Market account <ExternalLink className="size-3" /></a></p>
                 </div>
-                <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                <div className="grid grid-cols-2 gap-x-6 gap-y-4">
                   <Stat label="Last hour" value={players(m.lastSample)} />
                   <Stat label="24h index" value={players(m.index)} sub={m.index === 0 ? `${m.samples}/${config.params.minSamples} hours` : undefined} />
-                  <Stat label="Mark" value={m.mark ? price(m.mark) : "—"} />
-                  <Stat label="Trend vs yesterday" value={trend == null ? "—" : pct(trend, 1)} sub={trend == null ? "Needs a day of counts" : "Longs pay shorts for it"} />
+                  <Stat label="Mark" value={m.mark ? price(m.mark) : NONE} />
+                  <Stat label="Trend vs yesterday" value={trend == null ? NONE : pct(trend, 1)} sub={trend == null ? "Needs a day of counts" : "Longs pay shorts for it"} />
                 </div>
               </div>
             </div>
@@ -181,23 +202,24 @@ export function MarketPage({ appId }: { appId: number }) {
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <Panel title="Open interest">
-              <dl className="num grid grid-cols-2 gap-y-2 text-sm">
-                <dt className="text-muted-foreground">Long</dt><dd className="text-right">{usdc(m.oiLong)}</dd>
-                <dt className="text-muted-foreground">Short</dt><dd className="text-right">{usdc(m.oiShort)}</dd>
-                <dt className="text-muted-foreground">Waiting to fill</dt><dd className="text-right">{usdc(m.pending)}</dd>
-                <dt className="text-muted-foreground">Cap at this audience</dt><dd className="text-right">{m.index ? usdc(m.oiCap) : "—"}</dd>
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+                <dt className="text-muted-foreground">Long</dt><dd className="num text-right">{usdc(m.oiLong)}</dd>
+                <dt className="text-muted-foreground">Short</dt><dd className="num text-right">{usdc(m.oiShort)}</dd>
+                <dt className="text-muted-foreground">Waiting to fill</dt><dd className="num text-right">{usdc(m.pending)}</dd>
+                <dt className="text-muted-foreground">Cap at this audience</dt><dd className="num text-right">{m.index ? usdc(m.oiCap) : NONE}</dd>
               </dl>
             </Panel>
             <Panel title="Keeper record">
               {votes.length === 0 ? <p className="text-sm text-muted-foreground">Nothing in the keeper log yet</p> : (
                 <ul className="flex max-h-48 flex-col gap-2 overflow-y-auto text-sm">
                   {votes.map((v, i) => (
-                    <li key={i} className="flex justify-between gap-3">
+                    <li key={`${v.event}:${v.hour}:${v.keeper ?? ""}`} className="flex justify-between gap-3">
                       <span className="text-muted-foreground">
                         {v.event === "vote" ? `Keeper ${v.keeper} voted` : v.event === "audit" ? "SteamCharts said" : "Accepted"} {v.hour ? hourLabel(v.hour) : ""}
                       </span>
-                      <span className="num">
-                        {players(v.event === "vote" ? v.players : v.event === "audit" ? v.steamcharts ?? 0 : v.sample)} {v.tx && <TxLink sig={v.tx}> </TxLink>}
+                      <span className="num flex items-center gap-2">
+                        {players(v.event === "vote" ? v.players : v.event === "audit" ? v.steamcharts : v.sample)}
+                        <span className="inline-flex w-3">{v.tx && <TxLink sig={v.tx} iconOnly />}</span>
                       </span>
                     </li>
                   ))}
