@@ -96,7 +96,7 @@ export function Shell({ path, title, children }: { path: string; title: string; 
             <WalletButton />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1440px] px-4 py-6 md:px-6">{children}</main>
+        <div className="mx-auto w-full max-w-[1440px] px-4 py-6 md:px-6">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );

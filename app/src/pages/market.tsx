@@ -123,7 +123,7 @@ function Ticket({ m, config }: { m: Market; config: Config }) {
 
         <div className="flex flex-col gap-3">
           <span className="flex justify-between text-sm"><span>Leverage</span><span className="num">{lev.toFixed(1)}x</span></span>
-          <Slider value={[lev]} min={1} max={maxLev} step={0.5} onValueChange={(v) => setLev(Array.isArray(v) ? v[0] : (v as number))} aria-label="Leverage" />
+          <Slider value={[lev]} min={1} max={maxLev} step={0.5} onValueChange={(v) => setLev(Array.isArray(v) ? v[0] : (v as number))} thumbLabel="Leverage" />
         </div>
 
         <dl className="num grid grid-cols-2 gap-y-2 text-sm">
