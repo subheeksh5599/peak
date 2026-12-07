@@ -41,7 +41,9 @@ export function createWebServer({ root, api, faucet }) {
     if (url.pathname === '/api/faucet') return proxy(req, res, faucet);
     if (url.pathname.startsWith('/api/')) return proxy(req, res, api);
     if (url.pathname === '/app') { res.writeHead(301, { location: '/app/' }); return res.end(); }
-    let file = path.join(ROOT, decodeURIComponent(url.pathname));
+    let rel;
+    try { rel = decodeURIComponent(url.pathname); } catch { res.writeHead(400); return res.end(); } // a bad escape must not crash the server
+    let file = path.join(ROOT, rel);
     if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
     if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
     if (!fs.existsSync(file)) {
