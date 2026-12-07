@@ -7,7 +7,7 @@ on:
 
 jobs:
   keeper:
-    name: keeper, math, faucet, live Steam
+    name: keeper, math, faucet, read API, live Steam
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,7 +16,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: node --test keeper/test/index.test.mjs keeper/test/sources.test.mjs keeper/test/math.test.mjs keeper/test/faucet.test.mjs
+      - name: keeper, math, faucet, read API, static server (offline)
+        # every keeper/test/*.test.mjs except the live Steam one, so new suites run without editing CI
+        run: node --test $(ls keeper/test/*.test.mjs | grep -v '/live\.test\.mjs$')
       - name: live Steam API (network; a Steam outage fails this step, not the others)
         run: node --test keeper/test/live.test.mjs
 
