@@ -1,0 +1,2162 @@
+{
+  "address": "4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F",
+  "metadata": {
+    "name": "peak",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Perpetual futures on Steam player counts"
+  },
+  "instructions": [
+    {
+      "name": "cancel_order",
+      "docs": [
+        "Withdraw an order that has not filled. Collateral back; the open fee stays with the pool."
+      ],
+      "discriminator": [
+        95,
+        129,
+        237,
+        240,
+        8,
+        49,
+        223,
+        132
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.app_id",
+                "account": "Market"
+              }
+            ]
+          },
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "account",
+                "path": "position.id",
+                "account": "Position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner_token",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "close_position",
+      "docs": [
+        "Step 1 of closing: the owner asks out; the exit price is the first price after this hour."
+      ],
+      "discriminator": [
+        123,
+        134,
+        81,
+        0,
+        49,
+        68,
+        98,
+        98
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.app_id",
+                "account": "Market"
+              }
+            ]
+          },
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "account",
+                "path": "position.id",
+                "account": "Position"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "deposit_liquidity",
+      "docs": [
+        "LP shares are priced on the pool marked to market: the vault, less",
+        "traders' collateral, less what open positions are winning right now",
+        "(or plus what they are losing). Every listed market must be passed in",
+        "`remaining_accounts`, so no open position can be left out."
+      ],
+      "discriminator": [
+        245,
+        99,
+        59,
+        25,
+        151,
+        71,
+        233,
+        249
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "lp_mint",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner_token",
+          "writable": true
+        },
+        {
+          "name": "owner_lp",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "fill_position",
+      "docs": [
+        "Step 2 of opening, callable by anyone once a newer hour is in."
+      ],
+      "discriminator": [
+        131,
+        162,
+        133,
+        157,
+        17,
+        130,
+        7,
+        79
+      ],
+      "accounts": [
+        {
+          "name": "cranker",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.app_id",
+                "account": "Market"
+              }
+            ]
+          },
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "position.owner",
+                "account": "Position"
+              },
+              {
+                "kind": "account",
+                "path": "position.id",
+                "account": "Position"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "init_config",
+      "discriminator": [
+        23,
+        235,
+        115,
+        232,
+        168,
+        96,
+        1,
+        231
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_mint"
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "lp_mint",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "p",
+          "type": {
+            "defined": {
+              "name": "ConfigParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "liquidate",
+      "docs": [
+        "Anyone may close a filled position whose equity at the current mark is",
+        "under maintenance margin. It does not wait for the next hour: it",
+        "protects the pool, and the mark already carries the premium."
+      ],
+      "discriminator": [
+        223,
+        179,
+        226,
+        125,
+        48,
+        46,
+        39,
+        74
+      ],
+      "accounts": [
+        {
+          "name": "liquidator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "owner",
+          "writable": true,
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.app_id",
+                "account": "Market"
+              }
+            ]
+          },
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "account",
+                "path": "position.id",
+                "account": "Position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner_token",
+          "writable": true
+        },
+        {
+          "name": "liquidator_token",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "list_market",
+      "discriminator": [
+        161,
+        93,
+        3,
+        53,
+        190,
+        113,
+        67,
+        32
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "app_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "app_id",
+          "type": "u32"
+        }
+      ]
+    },
+    {
+      "name": "open_position",
+      "docs": [
+        "Step 1 of opening: lock collateral and the pool's reserve now, fix no",
+        "price. The order fills at the first price posted after this hour.",
+        "`id` lets one owner hold several positions in one market."
+      ],
+      "discriminator": [
+        135,
+        128,
+        47,
+        77,
+        15,
+        152,
+        240,
+        49
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.app_id",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "arg",
+                "path": "id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner_token",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "id",
+          "type": "u64"
+        },
+        {
+          "name": "side",
+          "type": {
+            "defined": {
+              "name": "Side"
+            }
+          }
+        },
+        {
+          "name": "collateral",
+          "type": "u64"
+        },
+        {
+          "name": "leverage_bps",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "post_sample",
+      "docs": [
+        "A keeper posts the player count Steam reported for one clock hour.",
+        "The hour is accepted once `quorum` keepers have posted and at least",
+        "`quorum` of the posted values sit within `vote_tolerance_bps` of their",
+        "median; the median is what counts."
+      ],
+      "discriminator": [
+        98,
+        100,
+        231,
+        60,
+        159,
+        134,
+        86,
+        185
+      ],
+      "accounts": [
+        {
+          "name": "keeper",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.app_id",
+                "account": "Market"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "hour",
+          "type": "i64"
+        },
+        {
+          "name": "players",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "settle_position",
+      "docs": [
+        "Step 2 of closing, callable by anyone once a newer hour is in."
+      ],
+      "discriminator": [
+        33,
+        156,
+        74,
+        218,
+        215,
+        42,
+        112,
+        175
+      ],
+      "accounts": [
+        {
+          "name": "cranker",
+          "signer": true
+        },
+        {
+          "name": "owner",
+          "writable": true,
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.app_id",
+                "account": "Market"
+              }
+            ]
+          },
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "account",
+                "path": "position.id",
+                "account": "Position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner_token",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "withdraw_liquidity",
+      "discriminator": [
+        149,
+        158,
+        33,
+        185,
+        47,
+        243,
+        253,
+        31
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "lp_mint",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner_token",
+          "writable": true
+        },
+        {
+          "name": "owner_lp",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "shares",
+          "type": "u64"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    },
+    {
+      "name": "Market",
+      "discriminator": [
+        219,
+        190,
+        213,
+        55,
+        0,
+        227,
+        198,
+        154
+      ]
+    },
+    {
+      "name": "Position",
+      "discriminator": [
+        170,
+        188,
+        143,
+        228,
+        122,
+        64,
+        247,
+        208
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "LiquidityMoved",
+      "discriminator": [
+        163,
+        130,
+        208,
+        150,
+        182,
+        203,
+        15,
+        247
+      ]
+    },
+    {
+      "name": "MarketListed",
+      "discriminator": [
+        29,
+        11,
+        143,
+        239,
+        139,
+        12,
+        79,
+        19
+      ]
+    },
+    {
+      "name": "OrderCancelled",
+      "discriminator": [
+        108,
+        56,
+        128,
+        68,
+        168,
+        113,
+        168,
+        239
+      ]
+    },
+    {
+      "name": "OrderPlaced",
+      "discriminator": [
+        96,
+        130,
+        204,
+        234,
+        169,
+        219,
+        216,
+        227
+      ]
+    },
+    {
+      "name": "PositionClosed",
+      "discriminator": [
+        157,
+        163,
+        227,
+        228,
+        13,
+        97,
+        138,
+        121
+      ]
+    },
+    {
+      "name": "PositionFilled",
+      "discriminator": [
+        184,
+        190,
+        219,
+        46,
+        161,
+        130,
+        254,
+        253
+      ]
+    },
+    {
+      "name": "SampleAccepted",
+      "discriminator": [
+        61,
+        254,
+        192,
+        52,
+        246,
+        40,
+        172,
+        33
+      ]
+    },
+    {
+      "name": "SampleHeld",
+      "discriminator": [
+        115,
+        67,
+        31,
+        65,
+        39,
+        246,
+        52,
+        27
+      ]
+    },
+    {
+      "name": "SampleVoted",
+      "discriminator": [
+        79,
+        241,
+        245,
+        172,
+        24,
+        157,
+        17,
+        97
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "NotAdmin",
+      "msg": "Only the admin can do this"
+    },
+    {
+      "code": 6001,
+      "name": "NotKeeper",
+      "msg": "Only a listed keeper can post samples"
+    },
+    {
+      "code": 6002,
+      "name": "AlreadyVoted",
+      "msg": "This keeper already posted for this hour"
+    },
+    {
+      "code": 6003,
+      "name": "HourNotNewer",
+      "msg": "A sample must be for a newer hour than the last one"
+    },
+    {
+      "code": 6004,
+      "name": "HourInFuture",
+      "msg": "That hour has not happened yet"
+    },
+    {
+      "code": 6005,
+      "name": "HourTooOld",
+      "msg": "That hour is more than two hours old"
+    },
+    {
+      "code": 6006,
+      "name": "ZeroSample",
+      "msg": "A player count of zero is not a sample"
+    },
+    {
+      "code": 6007,
+      "name": "IndexNotReady",
+      "msg": "The index needs more hourly samples before it can be traded"
+    },
+    {
+      "code": 6008,
+      "name": "IndexStale",
+      "msg": "The index is stale: no accepted sample recently"
+    },
+    {
+      "code": 6009,
+      "name": "SampleHeld",
+      "msg": "A big jump is waiting for the next hour to confirm it"
+    },
+    {
+      "code": 6010,
+      "name": "ZeroAmount",
+      "msg": "Amount must be above zero"
+    },
+    {
+      "code": 6011,
+      "name": "Leverage",
+      "msg": "Leverage outside the allowed range"
+    },
+    {
+      "code": 6012,
+      "name": "PoolTooSmall",
+      "msg": "The pool cannot cover the most this position could win"
+    },
+    {
+      "code": 6013,
+      "name": "MarketFull",
+      "msg": "This market's open interest is at its cap for its player count"
+    },
+    {
+      "code": 6014,
+      "name": "LiquidityReserved",
+      "msg": "That liquidity backs open positions"
+    },
+    {
+      "code": 6015,
+      "name": "MarketsMissing",
+      "msg": "Every listed market must be passed, once each"
+    },
+    {
+      "code": 6016,
+      "name": "BadMarketAccount",
+      "msg": "Not a listed market account"
+    },
+    {
+      "code": 6017,
+      "name": "Healthy",
+      "msg": "The position is above maintenance margin"
+    },
+    {
+      "code": 6018,
+      "name": "BadParams",
+      "msg": "Invalid parameters"
+    },
+    {
+      "code": 6019,
+      "name": "WrongStatus",
+      "msg": "The position is not in the state this needs"
+    },
+    {
+      "code": 6020,
+      "name": "WaitForNextHour",
+      "msg": "Orders fill at the next hour's price; that hour is not in yet"
+    }
+  ],
+  "types": [
+    {
+      "name": "Config",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "collateral_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "lp_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "params",
+            "type": {
+              "defined": {
+                "name": "ConfigParams"
+              }
+            }
+          },
+          {
+            "name": "total_collateral",
+            "type": "u64"
+          },
+          {
+            "name": "total_reserved",
+            "type": "u64"
+          },
+          {
+            "name": "market_count",
+            "type": "u32"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "vault_bump",
+            "type": "u8"
+          },
+          {
+            "name": "lp_bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConfigParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "keepers",
+            "docs": [
+              "Keys allowed to post samples; the first `keeper_count` are used."
+            ],
+            "type": {
+              "array": [
+                "pubkey",
+                5
+              ]
+            }
+          },
+          {
+            "name": "keeper_count",
+            "type": "u8"
+          },
+          {
+            "name": "quorum",
+            "docs": [
+              "Votes needed, and agreeing within `vote_tolerance_bps`, for an hour to count."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "vote_tolerance_bps",
+            "type": "u64"
+          },
+          {
+            "name": "max_leverage_bps",
+            "type": "u64"
+          },
+          {
+            "name": "maintenance_bps",
+            "type": "u64"
+          },
+          {
+            "name": "open_fee_bps",
+            "type": "u64"
+          },
+          {
+            "name": "liquidation_fee_bps",
+            "type": "u64"
+          },
+          {
+            "name": "max_profit_bps",
+            "type": "u64"
+          },
+          {
+            "name": "max_jump_bps",
+            "type": "u64"
+          },
+          {
+            "name": "funding_bps_per_day",
+            "type": "u64"
+          },
+          {
+            "name": "skew_scale",
+            "docs": [
+              "Long-minus-short open interest (collateral units) at which the premium would be 100%."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "max_premium_bps",
+            "type": "u64"
+          },
+          {
+            "name": "trend_hours",
+            "docs": [
+              "How many recent hours are compared with the same hours a day earlier."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "max_trend_bps",
+            "docs": [
+              "The target never moves more than this from the 24-hour mean."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "drift_hours",
+            "docs": [
+              "Drift funding spreads the gap between target and index over this many hours."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "oi_per_player",
+            "docs": [
+              "Open interest allowed per player in the index (collateral base units)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "min_samples",
+            "type": "u8"
+          },
+          {
+            "name": "max_staleness_secs",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LiquidityMoved",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "shares",
+            "type": "u64"
+          },
+          {
+            "name": "pool_value",
+            "type": "u64"
+          },
+          {
+            "name": "deposit",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Market",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "app_id",
+            "type": "u32"
+          },
+          {
+            "name": "ring",
+            "docs": [
+              "The last accepted hours, newest at `cursor - 1`."
+            ],
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "Sample"
+                  }
+                },
+                48
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "type": "u8"
+          },
+          {
+            "name": "count",
+            "type": "u8"
+          },
+          {
+            "name": "last_hour",
+            "type": "i64"
+          },
+          {
+            "name": "last_accepted",
+            "type": "u64"
+          },
+          {
+            "name": "held",
+            "type": "u64"
+          },
+          {
+            "name": "index",
+            "docs": [
+              "Mean of the last 24 accepted hours."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "projected",
+            "docs": [
+              "Where the index is heading: the mean scaled by today against yesterday."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "index_ts",
+            "type": "i64"
+          },
+          {
+            "name": "pending_hour",
+            "type": "i64"
+          },
+          {
+            "name": "votes",
+            "type": {
+              "array": [
+                "u64",
+                5
+              ]
+            }
+          },
+          {
+            "name": "voted",
+            "type": "u8"
+          },
+          {
+            "name": "oi_long",
+            "type": "u64"
+          },
+          {
+            "name": "oi_short",
+            "type": "u64"
+          },
+          {
+            "name": "pending_notional",
+            "type": "u64"
+          },
+          {
+            "name": "long_units",
+            "type": "u128"
+          },
+          {
+            "name": "short_units",
+            "type": "u128"
+          },
+          {
+            "name": "cum_funding_long",
+            "type": "u128"
+          },
+          {
+            "name": "cum_funding_short",
+            "type": "u128"
+          },
+          {
+            "name": "cum_drift",
+            "docs": [
+              "Drift funding per unit notional a long has paid since listing (negative: received)."
+            ],
+            "type": "i128"
+          },
+          {
+            "name": "long_drift_basis",
+            "docs": [
+              "Sum over open longs (shorts) of notional * cum_drift at fill."
+            ],
+            "type": "i128"
+          },
+          {
+            "name": "short_drift_basis",
+            "type": "i128"
+          },
+          {
+            "name": "last_funding_ts",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketListed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "app_id",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OrderCancelled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "refund",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OrderPlaced",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "app_id",
+            "type": "u32"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "side",
+            "type": {
+              "defined": {
+                "name": "Side"
+              }
+            }
+          },
+          {
+            "name": "collateral",
+            "type": "u64"
+          },
+          {
+            "name": "notional",
+            "type": "u64"
+          },
+          {
+            "name": "after_hour",
+            "type": "i64"
+          },
+          {
+            "name": "fee",
+            "type": "u64"
+          },
+          {
+            "name": "closing",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Position",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "side",
+            "type": {
+              "defined": {
+                "name": "Side"
+              }
+            }
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "Status"
+              }
+            }
+          },
+          {
+            "name": "after_hour",
+            "docs": [
+              "Pending/Closing: the order fills at the first price posted after this hour."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "collateral",
+            "type": "u64"
+          },
+          {
+            "name": "notional",
+            "type": "u64"
+          },
+          {
+            "name": "reserve",
+            "type": "u64"
+          },
+          {
+            "name": "entry_price",
+            "docs": [
+              "Fill price, player count with `PRICE_SCALE` decimals."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "units",
+            "type": "u128"
+          },
+          {
+            "name": "entry_funding",
+            "type": "u128"
+          },
+          {
+            "name": "entry_drift",
+            "type": "i128"
+          },
+          {
+            "name": "opened_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PositionClosed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "app_id",
+            "type": "u32"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "exit_price",
+            "type": "u64"
+          },
+          {
+            "name": "pnl",
+            "type": "i128"
+          },
+          {
+            "name": "drift",
+            "type": "i128"
+          },
+          {
+            "name": "funding",
+            "type": "i128"
+          },
+          {
+            "name": "payout",
+            "type": "u64"
+          },
+          {
+            "name": "liquidated",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PositionFilled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "app_id",
+            "type": "u32"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "side",
+            "type": {
+              "defined": {
+                "name": "Side"
+              }
+            }
+          },
+          {
+            "name": "index",
+            "type": "u64"
+          },
+          {
+            "name": "projected",
+            "type": "u64"
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "notional",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Sample",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "hour",
+            "type": "i64"
+          },
+          {
+            "name": "players",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SampleAccepted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "app_id",
+            "type": "u32"
+          },
+          {
+            "name": "hour",
+            "type": "i64"
+          },
+          {
+            "name": "players",
+            "type": "u64"
+          },
+          {
+            "name": "index",
+            "type": "u64"
+          },
+          {
+            "name": "projected",
+            "type": "u64"
+          },
+          {
+            "name": "samples",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SampleHeld",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "app_id",
+            "type": "u32"
+          },
+          {
+            "name": "hour",
+            "type": "i64"
+          },
+          {
+            "name": "players",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SampleVoted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "app_id",
+            "type": "u32"
+          },
+          {
+            "name": "hour",
+            "type": "i64"
+          },
+          {
+            "name": "players",
+            "type": "u64"
+          },
+          {
+            "name": "keeper",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Side",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Long"
+          },
+          {
+            "name": "Short"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Status",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Pending"
+          },
+          {
+            "name": "Open"
+          },
+          {
+            "name": "Closing"
+          }
+        ]
+      }
+    }
+  ]
+}

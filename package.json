@@ -5,12 +5,21 @@
   "description": "Perpetual futures on how many people are playing a game, on Solana.",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "node --test keeper/test/",
     "test:unit": "node --test keeper/test/index.test.mjs",
     "test:program": "anchor build && cargo test -p peak",
     "measure": "node --env-file=.env experiments/measure.mjs",
-    "drift": "node --env-file=.env experiments/drift.mjs"
+    "drift": "node --env-file=.env experiments/drift.mjs",
+    "keeper": "node --env-file=.env keeper/src/run.mjs",
+    "setup": "node --env-file=.env scripts/setup.mjs",
+    "trade": "node --env-file=.env scripts/trade.mjs"
+  },
+  "dependencies": {
+    "@anchor-lang/core": "^1.2.2",
+    "@solana/spl-token": "^0.4.15"
   }
 }

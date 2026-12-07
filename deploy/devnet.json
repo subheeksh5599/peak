@@ -1,0 +1,58 @@
+{
+  "cluster": "devnet",
+  "programId": "4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F",
+  "admin": "5PmWmN638XPoQxFPAELSYGhdBRZ5y7JauJugRBPkCkmu",
+  "keepers": [
+    "24B7p3yCQ56KEK6wEqDTDqG2R5xjQk5njj27BMCjCGwh",
+    "7Wt6gfVRgPS3pT1mEc6H7PKRC5vxUQUcQ5ozPBjPYNvK",
+    "5ejnEMG6k8eEtg9UqhMc81v6tRbJuJhxxefrWQ224J4V"
+  ],
+  "collateralMint": "6BbCAe14BaykuN86UAomk6YkwqcUS5ZCi1EYfUQqRHsR",
+  "initTx": "4HqtJ9KgZuRx3JEbt3pUT91JrvYsh65kL8HkoBi7nNNLKNN1L57FZkDx8713DfNjWb3iGMjJJjYVUnZWaYSBUEVf",
+  "markets": [
+    {
+      "appId": 730,
+      "name": "Counter-Strike 2",
+      "free": true,
+      "playersAtListing": 984950,
+      "market": "FULQfGq71sh2bgXyMcEBCfNXYYLuEVhuKhsvinASRZa1",
+      "tx": "5kokBedcgEHiQ1feskb6EEEoStj11Rt9yHRtPfHEyjuTS7bb8sZzLLtYJ5o71fUpuhvUUcJV5dRDPLYCTEYyPiHG"
+    },
+    {
+      "appId": 570,
+      "name": "Dota 2",
+      "free": true,
+      "playersAtListing": 953066,
+      "market": "F4psuSp2hdqzfmfNy61SRYUYRfNzkTWzFmjg4c4CUg8j",
+      "tx": "44723YCEBiMtjqRSJz4HtX9U3VYio5ND88ALezfX8YNiY6WQDgLYzTdgErnaH7m3CDnxQfXhdd4knoGN3i6K41ca"
+    },
+    {
+      "appId": 252490,
+      "name": "Rust",
+      "free": false,
+      "playersAtListing": 112530,
+      "market": "GCuhNiCJ7VC3xVYi3QG9DuFnTLZp2NSvAu4bJVZ4uijs",
+      "tx": "2DEAJGwcpwxkSeiAjk2SyU5nansHmUFqP7AE569AbAn7qvuXTyJbMUGumQPsYwWVmdrEwPeNLQMp9MQcJNLUehnY"
+    },
+    {
+      "appId": 431960,
+      "name": "Wallpaper Engine",
+      "free": false,
+      "playersAtListing": 83177,
+      "market": "6LRB9gR8UGwTuSfJPG6XZEWMZ1iEik1Tv3q5Gm4947cK",
+      "tx": "3K43Sk5yhafhHWVTYXAdqhN9tL3tVbtPEiRcksiRTfVFo8s8pBFRp23thiLTWUNbwX96Gdjo1KpVur3mdGb6k2Sr"
+    },
+    {
+      "appId": 2868840,
+      "name": "Slay the Spire 2",
+      "free": false,
+      "playersAtListing": 81162,
+      "market": "7hXWcWCu5UhT2QLz1sQ2ZygRfqhL8ntgjZWUQMTJwV3",
+      "tx": "5XPEvgRQcwT1rmZMHk8LvRG8A3i2L7nbsa2QYWGAzQfUtedPiXKBpuuPHBhLnmzN6EDXwjEECgg3YKmRmqS87ec"
+    }
+  ],
+  "seedLiquidity": {
+    "usdc": 100000,
+    "tx": "4P4d9Stx58JYp7XYxmCn3RZf6gXaxc3LumJ5BHnnj6Q7ieg1K7ypP6PnpR95j3aPgdzZo4nerHVmPQn3MYNKiTXs"
+  }
+}

@@ -10,3 +10,5 @@ id.json
 target/
 test-ledger/
 .anchor/
+deploy/localnet.json
+deploy/params.localnet.json

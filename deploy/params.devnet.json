@@ -1,0 +1,20 @@
+{
+  "_": "Risk parameters passed to init_config on devnet. Basis points unless named otherwise.",
+  "quorum": 2,
+  "vote_tolerance_bps": 1000,
+  "max_leverage_bps": 30000,
+  "maintenance_bps": 1000,
+  "open_fee_bps": 10,
+  "liquidation_fee_bps": 100,
+  "max_profit_bps": 10000,
+  "max_jump_bps": 3000,
+  "funding_bps_per_day": 100,
+  "skew_scale_usdc": 100000,
+  "max_premium_bps": 2000,
+  "trend_hours": 3,
+  "max_trend_bps": 2000,
+  "drift_hours": 24,
+  "oi_per_player_micro_usdc": 1000000,
+  "min_samples": 6,
+  "max_staleness_secs": 7200
+}
