@@ -1,0 +1,21 @@
+{
+  "_": "Example risk parameters for a mainnet init_config. Copy to deploy/params.mainnet.json (scripts/setup.mjs reads params.<cluster>.json). Not deployed anywhere. Basis points unless named otherwise.",
+  "_min_samples": "24 here, 6 on devnet. min_samples is how many accepted hours a market needs before its index exists and trading opens. Devnet uses 6 so a freshly listed market opens within hours and the demo can be exercised the same day. On mainnet a market should not open on a partial window: 24 fills the whole 24-hour window (the program's WINDOW), so the index averages a full daily cycle of player counts instead of whichever six hours happened to come first.",
+  "quorum": 2,
+  "vote_tolerance_bps": 1000,
+  "max_leverage_bps": 30000,
+  "maintenance_bps": 1000,
+  "open_fee_bps": 10,
+  "liquidation_fee_bps": 100,
+  "max_profit_bps": 10000,
+  "max_jump_bps": 3000,
+  "funding_bps_per_day": 100,
+  "skew_scale_usdc": 100000,
+  "max_premium_bps": 2000,
+  "trend_hours": 3,
+  "max_trend_bps": 2000,
+  "drift_hours": 24,
+  "oi_per_player_micro_usdc": 1000000,
+  "min_samples": 24,
+  "max_staleness_secs": 7200
+}
