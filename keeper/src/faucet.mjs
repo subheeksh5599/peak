@@ -29,7 +29,11 @@ const DAY = 86_400_000;
 /** Limit bookkeeping, pure so it can be tested: may this wallet/ip claim at `now`? */
 export function decide(state, { wallet, ip, now, perIp, dailySol, solWanted }) {
   const day = Math.floor(now / DAY);
-  if (state.day !== day) { state.day = day; state.solSent = 0; state.ips = {}; }
+  if (state.day !== day) {
+    state.day = day; state.solSent = 0; state.ips = {};
+    // A wallet's 24-hour lock is all that is kept across days; drop expired ones so the file stays small.
+    for (const [w, t] of Object.entries(state.wallets)) if (now - t >= DAY) delete state.wallets[w];
+  }
   const last = state.wallets[wallet];
   if (last && now - last < DAY) return { ok: false, reason: 'this wallet already claimed in the last 24 hours', retryAt: last + DAY };
   if ((state.ips[ip] ?? 0) >= perIp) return { ok: false, reason: 'too many claims from this address today' };
@@ -43,6 +47,51 @@ export function record(state, { wallet, ip, now, sol }) {
   state.solSent += sol;
 }
 
+/**
+ * The address a claim counts against. Behind the proxy (trustProxy) it is the
+ * LAST X-Forwarded-For entry: the one the proxy itself appended. Earlier
+ * entries come from the client and can say anything.
+ */
+export function clientIp(headers, remoteAddress, trustProxy) {
+  if (trustProxy) {
+    const xff = String(headers?.['x-forwarded-for'] ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+    if (xff.length) return xff.at(-1);
+  }
+  return remoteAddress ?? 'unknown';
+}
+
+/** Write the state file whole or not at all: a crash mid-write must not leave JSON the next start cannot parse. */
+export function saveState(file, state) {
+  const tmp = `${file}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(state));
+  fs.renameSync(tmp, file);
+}
+
+/**
+ * One claim, with the chain effects passed in. The limits are recorded as soon
+ * as the test USDC is minted, before the optional SOL transfer: a failed SOL
+ * send must not leave the wallet free to mint again.
+ */
+export async function runClaim(state, { wallet, ip, now, perIp, dailySol, solWanted, sol }, { mintUsdc, sendSol, save }) {
+  const d = decide(state, { wallet, ip, now, perIp, dailySol, solWanted });
+  if (!d.ok) throw Object.assign(new Error(d.reason), { code: 429, retryAt: d.retryAt });
+  const minted = await mintUsdc();
+  record(state, { wallet, ip, now, sol: 0 });
+  save();
+  let solTx = null;
+  let solError = null;
+  if (d.sendSol) {
+    try {
+      solTx = await sendSol();
+      state.solSent += sol;
+      save();
+    } catch (e) {
+      solError = String(e?.message ?? e).slice(0, 200);
+    }
+  }
+  return { ...minted, sol: solTx ? sol : 0, solTx, solError };
+}
+
 function main() {
   const faucet = loadKeypair(need('PEAK_FAUCET_KEY'));
   const { connection, program } = connect(need('SOLANA_RPC_URL'), faucet);
@@ -54,7 +103,7 @@ function main() {
   const STATE = need('PEAK_FAUCET_STATE');
   const TRUST_PROXY = process.env.PEAK_TRUST_PROXY === '1';
   const state = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE, 'utf8')) : { day: 0, solSent: 0, ips: {}, wallets: {} };
-  const save = () => fs.writeFileSync(STATE, JSON.stringify(state));
+  const save = () => saveState(STATE, state);
   let mint = null;
   let busy = Promise.resolve(); // one claim at a time: one signer, no nonce races, limits checked in order
 
@@ -70,23 +119,32 @@ function main() {
     const now = Date.now();
     const balance = await connection.getBalance(owner);
     const solWanted = balance < SOL * LAMPORTS_PER_SOL ? SOL : 0;
-    const d = decide(state, { wallet, ip, now, perIp: PER_IP, dailySol: DAILY_SOL, solWanted });
-    if (!d.ok) throw Object.assign(new Error(d.reason), { code: 429, retryAt: d.retryAt });
-    const ata = await getOrCreateAssociatedTokenAccount(connection, faucet, mint, owner);
-    const usdcTx = await mintTo(connection, faucet, mint, ata.address, faucet, USDC);
-    let solTx = null;
-    if (d.sendSol) {
-      solTx = await sendAndConfirmTransaction(connection, new Transaction().add(
+    const r = await runClaim(state, { wallet, ip, now, perIp: PER_IP, dailySol: DAILY_SOL, solWanted, sol: SOL }, {
+      save,
+      mintUsdc: async () => {
+        const ata = await getOrCreateAssociatedTokenAccount(connection, faucet, mint, owner);
+        const usdcTx = await mintTo(connection, faucet, mint, ata.address, faucet, USDC);
+        return { tokenAccount: ata.address.toBase58(), usdcTx };
+      },
+      sendSol: () => sendAndConfirmTransaction(connection, new Transaction().add(
         SystemProgram.transfer({ fromPubkey: faucet.publicKey, toPubkey: owner, lamports: Math.round(SOL * LAMPORTS_PER_SOL) }),
-      ), [faucet]);
-    }
-    record(state, { wallet, ip, now, sol: d.sendSol ? SOL : 0 });
-    save();
-    log('claim', { wallet, usdc: Number(USDC) / 1e6, sol: d.sendSol ? SOL : 0, usdcTx, solTx });
-    return { wallet, usdc: Number(USDC) / 1e6, sol: d.sendSol ? SOL : 0, tokenAccount: ata.address.toBase58(), usdcTx, solTx };
+      ), [faucet]),
+    });
+    log('claim', { wallet, usdc: Number(USDC) / 1e6, sol: r.sol, usdcTx: r.usdcTx, solTx: r.solTx, solError: r.solError });
+    return { wallet, usdc: Number(USDC) / 1e6, ...r };
   }
 
   const server = http.createServer(async (req, res) => {
+    try {
+      await handle(req, res);
+    } catch (e) {
+      // An RPC failure (or anything else) answers 502; it must not become an unhandled rejection that kills the process.
+      log('request-failed', { error: String(e?.message ?? e).slice(0, 200) });
+      if (!res.headersSent) send(res, 502, { error: 'faucet unavailable, try again shortly' });
+    }
+  });
+
+  async function handle(req, res) {
     const url = new URL(req.url, 'http://x');
     if (req.method === 'OPTIONS') return send(res, 204, null);
     if (url.pathname !== '/api/faucet') return send(res, 404, { error: 'not found' });
@@ -97,7 +155,7 @@ function main() {
     if (req.method !== 'POST') return send(res, 405, { error: 'POST {"wallet": "..."}' });
     let body = '';
     for await (const chunk of req) { body += chunk; if (body.length > 1_000) return send(res, 413, { error: 'too large' }); }
-    const ip = (TRUST_PROXY && req.headers['x-forwarded-for']?.split(',')[0].trim()) || req.socket.remoteAddress;
+    const ip = clientIp(req.headers, req.socket.remoteAddress, TRUST_PROXY);
     let wallet;
     try { wallet = JSON.parse(body).wallet; } catch { return send(res, 400, { error: 'POST {"wallet": "..."}' }); }
     const job = busy.then(() => claim(String(wallet ?? ''), ip));
@@ -105,11 +163,12 @@ function main() {
     try {
       return send(res, 200, await job);
     } catch (e) {
-      const code = e.code ?? (/public key|base58/i.test(e.message) ? 400 : 502);
+      // Only our own 400/429 codes are HTTP statuses; RPC and web3 errors carry codes like -32002 or 'ECONNRESET'.
+      const code = e.code === 400 || e.code === 429 ? e.code : /public key|base58/i.test(e.message) ? 400 : 502;
       if (code === 502) log('claim-failed', { wallet, error: e.message.slice(0, 200) });
       return send(res, code, { error: e.message.slice(0, 200), retryAt: e.retryAt ?? null });
     }
-  });
+  }
 
   readConfig(program).then(async (config) => {
     if (!config) throw new Error('PEAK is not initialised on this cluster');
