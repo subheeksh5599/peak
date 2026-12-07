@@ -10,7 +10,8 @@
 //
 // Env: SOLANA_RPC_URL, PEAK_FAUCET_KEY, PEAK_FAUCET_PORT, PEAK_FAUCET_USDC,
 // PEAK_FAUCET_SOL, PEAK_FAUCET_DAILY_SOL, PEAK_FAUCET_PER_IP_PER_DAY,
-// PEAK_FAUCET_STATE, PEAK_TRUST_PROXY (1 when behind a reverse proxy that sets X-Forwarded-For).
+// PEAK_FAUCET_STATE, PEAK_TRUST_PROXY (1 when behind a reverse proxy that sets X-Forwarded-For),
+// PEAK_BIND_HOST (interface to listen on, default 0.0.0.0).
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -115,7 +116,8 @@ function main() {
     mint = config.collateralMint;
     const info = await getMint(connection, mint);
     if (!info.mintAuthority?.equals(faucet.publicKey)) throw new Error(`the faucet key ${faucet.publicKey.toBase58()} is not the mint authority of ${mint.toBase58()}`);
-    server.listen(PORT, () => log('faucet-started', { port: PORT, mint: mint.toBase58(), faucet: faucet.publicKey.toBase58() }));
+    const HOST = process.env.PEAK_BIND_HOST || '0.0.0.0';
+    server.listen(PORT, HOST, () => log('faucet-started', { host: HOST, port: PORT, mint: mint.toBase58(), faucet: faucet.publicKey.toBase58() }));
   }).catch((e) => { log('faucet-crashed', { error: e.message }); process.exit(1); });
 }
 
