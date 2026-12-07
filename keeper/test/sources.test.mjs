@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { voteFor, needsVote, audit, auditedFromLog } from '../src/sources.mjs';
+import { voteFor, voteOrder, needsVote, audit, auditedFromLog } from '../src/sources.mjs';
+import { parseCommunityInGame } from '../src/steam.mjs';
 
 const H = 500_000; // a clock hour
 const at = (min) => H * 3_600_000 + min * 60_000;
@@ -9,16 +10,37 @@ test('each keeper votes its own source, only for readings taken in that hour', (
   const reads = {
     live: { players: 1_000, readAt: at(3) },
     chart: { players: 1_010, readAt: at(3) },
-    history: { players: 990, t: at(-10) }, // last hour's point
+    community: { players: 990, readAt: at(-1) }, // read a minute before the hour turned
   };
   assert.equal(voteFor(0, reads, H), 1_000);
   assert.equal(voteFor(1, reads, H), 1_010);
-  assert.equal(voteFor(2, reads, H), null, 'a point from the previous hour must not vote for this one');
-  assert.equal(voteFor(2, { ...reads, history: { players: 995, t: at(1) } }, H), 995);
+  assert.equal(voteFor(2, reads, H), null, 'a reading from the previous hour must not vote for this one');
+  assert.equal(voteFor(2, { ...reads, community: { players: 995, readAt: at(1) } }, H), 995);
+  assert.equal(voteFor(0, { ...reads, live: { players: 1_000, readAt: at(60) } }, H), null, 'nor one from the next hour');
+});
+
+test('the vote order rotates each hour, so every source is in the deciding pair two hours in three', () => {
+  assert.deepEqual(voteOrder(0, 3), [0, 1, 2]);
+  assert.deepEqual(voteOrder(1, 3), [1, 2, 0]);
+  assert.deepEqual(voteOrder(2, 3), [2, 0, 1]);
+  assert.deepEqual(voteOrder(H, 3), voteOrder(H % 3, 3));
+  const firstTwo = [0, 1, 2].flatMap((h) => voteOrder(h, 3).slice(0, 2));
+  for (const k of [0, 1, 2]) assert.equal(firstTwo.filter((x) => x === k).length, 2, `keeper ${k}`);
+  assert.deepEqual(voteOrder(7, 1), [0]);
+});
+
+test('the community hub count is parsed from the page, or null when the page shows none', () => {
+  const page = (n) => `<div class="apphub_Stats"><span class="apphub_NumInApp">${n} In-Game</span></div>`;
+  assert.equal(parseCommunityInGame(page('970,867')), 970_867);
+  assert.equal(parseCommunityInGame(page('54187')), 54_187);
+  assert.equal(parseCommunityInGame(page('1.012.171')), 1_012_171, 'some locales group with dots');
+  assert.equal(parseCommunityInGame(page('0')), null, 'zero is no reading');
+  assert.equal(parseCommunityInGame('<div id="app_agegate">Content warning</div>'), null, 'the age check page');
+  assert.equal(parseCommunityInGame(''), null);
 });
 
 test('a missing or zero reading is no vote', () => {
-  const reads = { live: { players: 0, readAt: at(3) }, chart: null, history: null };
+  const reads = { live: { players: 0, readAt: at(3) }, chart: null, community: null };
   assert.equal(voteFor(0, reads, H), null);
   assert.equal(voteFor(1, reads, H), null);
 });

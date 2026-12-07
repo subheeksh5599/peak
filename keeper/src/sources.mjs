@@ -4,26 +4,43 @@
 //
 //   keeper 0  Steam Web API, live count for the app (GetNumberOfCurrentPlayers)
 //   keeper 1  Steam's top-100 chart, a separate Steam service (GetGamesByConcurrentPlayers)
-//   keeper 2  SteamCharts' hourly record, only when its latest point falls in the hour being voted
+//   keeper 2  Steam Community's app hub, its "N In-Game" figure (steamcommunity.com/app/<id>)
+//
+// Every vote is a reading taken inside the hour it votes for. All three are
+// Steam's counter seen through three separate services with their own caches;
+// no public source outside Steam measures it, and SteamCharts, which polls
+// Steam, publishes each hour about an hour late, so it audits closed hours
+// instead of voting (see audit below).
+//
+// The program closes an hour as soon as two votes agree, so whoever votes
+// first decides which two sources carry it. voteOrder rotates that by hour:
+// each source is in the deciding pair two hours in three, and the third votes
+// when one of the pair is missing or out of tolerance.
 //
 // Pure functions: the caller does the reading and passes the results in.
 
 const HOUR_MS = 3_600_000;
 
-export const SOURCES = ['steam-live', 'steam-top-chart', 'steamcharts-hourly'];
+export const SOURCES = ['steam-live', 'steam-top-chart', 'steam-community-hub'];
 
 /**
  * The count keeper `k` votes for clock hour `hour` (unix hours), or null when
  * its source has nothing for that hour. `reads` holds what each source said:
- * { live: {players, readAt}, chart: {players, readAt} | null, history: {players, t} | null }.
+ * { live: {players, readAt}, chart: {players, readAt} | null, community: {players, readAt} | null }.
  */
 export function voteFor(k, reads, hour) {
   const inHour = (ms) => Math.floor(ms / HOUR_MS) === hour;
   const ok = (n) => Number.isInteger(n) && n > 0;
   if (k === 0) return reads.live && inHour(reads.live.readAt) && ok(reads.live.players) ? reads.live.players : null;
   if (k === 1) return reads.chart && inHour(reads.chart.readAt) && ok(reads.chart.players) ? reads.chart.players : null;
-  if (k === 2) return reads.history && inHour(reads.history.t) && ok(reads.history.players) ? reads.history.players : null;
+  if (k === 2) return reads.community && inHour(reads.community.readAt) && ok(reads.community.players) ? reads.community.players : null;
   throw new Error(`no source for keeper ${k}`);
+}
+
+/** The order the `n` keepers vote in for `hour`: rotated by one each hour. */
+export function voteOrder(hour, n) {
+  const first = ((hour % n) + n) % n;
+  return Array.from({ length: n }, (_, i) => (first + i) % n);
 }
 
 /** Has keeper `k` already voted for `hour` on this market, or has the hour already closed? */

@@ -1,5 +1,6 @@
-// Reads player counts from the two public sources PEAK uses.
-//   1. Steam's own Web API: the live count for one app, and the top-100 chart.
+// Reads player counts from the public sources PEAK uses.
+//   1. Steam's own Web API: the live count for one app, and the top-100 chart;
+//      Steam Community's app hub, which shows its own in-game count.
 //   2. SteamCharts: the hourly history Steam's API does not keep, used to seed
 //      the 24-hour window and to cross-check the live reading.
 // Every function returns what the source said, with the time it was read.
@@ -8,17 +9,52 @@
 const STEAM_API = "https://api.steampowered.com";
 const STEAM_STORE = "https://store.steampowered.com/api";
 const STEAMCHARTS = "https://steamcharts.com";
+const COMMUNITY = "https://steamcommunity.com";
+// The community hub hides mature games (Rust, ...) behind an age check; these
+// cookies answer it the way a browser that clicked through would.
+const AGE_COOKIE = "wants_mature_content=1; birthtime=631152001; lastagecheckage=1-0-1990";
 
 // A source that stops answering must not stall the keeper's hourly pass.
 const FETCH_TIMEOUT_MS = 15_000;
 
+const UA = "peak-keeper/0.1 (+https://github.com/subheeksh5599/peak)";
+
 async function getJson(url) {
   const res = await fetch(url, {
-    headers: { "user-agent": "peak-keeper/0.1 (+https://github.com/subheeksh5599/peak)" },
+    headers: { "user-agent": UA },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`${url} answered HTTP ${res.status}`);
   return res.json();
+}
+
+/**
+ * The "N In-Game" figure on a Steam Community hub page, or null when the page
+ * does not show one (age check, no hub, layout change). Pure.
+ */
+export function parseCommunityInGame(html) {
+  const m = String(html).match(/class="apphub_NumInApp">\s*([\d,.\s]+?)\s+In-Game\s*</);
+  if (!m) return null;
+  const n = Number(m[1].replace(/[,.\s]/g, ""));
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+/**
+ * Players in game according to the app's Steam Community hub
+ * (steamcommunity.com/app/<id>): a different Steam service, host and cache
+ * from the Web API, refreshed on its own schedule. The page carries no
+ * timestamp of its own, so the reading is dated when it was fetched.
+ */
+export async function communityInGame(appId) {
+  const url = `${COMMUNITY}/app/${appId}`;
+  const res = await fetch(url, {
+    headers: { "user-agent": UA, cookie: AGE_COOKIE },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`${url} answered HTTP ${res.status}`);
+  const players = parseCommunityInGame(await res.text());
+  if (players == null) throw new Error(`Steam Community hub shows no in-game count for app ${appId}`);
+  return { appId, players, readAt: Date.now(), source: url };
 }
 
 /** Live concurrent players for one app, straight from Steam. */
