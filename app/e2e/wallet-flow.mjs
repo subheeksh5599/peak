@@ -160,7 +160,13 @@ try {
     } else if (step === 'close' || step === 'cancel') {
       await wait(4000);
       const name = step === 'close' ? 'Close' : 'Cancel';
-      const b = page.getByRole('row').filter({ has: page.getByRole('link', { name: new RegExp(args[0] === '730' ? 'Counter' : '.') }) }).getByRole('button', { name }).first();
+      // Pick the row by the game's listed name, read from the same API the page uses.
+      const markets = await (await fetch(`${URL0}/api/markets`)).json().catch(() => ({ markets: [] }));
+      const game = (markets.markets ?? []).find((m) => String(m.appId) === String(args[0]))?.name;
+      if (!game) throw new Error(`no market for appId ${args[0]}`);
+      out.game = game;
+      const esc = game.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const b = page.getByRole('row').filter({ has: page.getByRole('link', { name: new RegExp(esc, 'i') }) }).getByRole('button', { name }).first();
       if (!(await enabled(b, 20_000))) throw new Error(`no ${name} button`);
       await b.click();
       out.chain = await lastSigConfirmed(before);
