@@ -27,28 +27,10 @@ const need = (k) => {
   return v;
 };
 
-/** The newest `limit` parsed lines of the keeper log, newest last. Reads only the file's tail. */
-export function tail(file, limit) {
-  if (!fs.existsSync(file)) return [];
-  const size = fs.statSync(file).size;
-  const want = Math.min(size, limit * 600 + 4096);
-  const fd = fs.openSync(file, 'r');
-  const buf = Buffer.alloc(want);
-  fs.readSync(fd, buf, 0, want, size - want);
-  fs.closeSync(fd);
-  const lines = buf.toString('utf8').split('\n').filter(Boolean);
-  if (want < size) lines.shift(); // first line may be cut
-  return lines.slice(-limit).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
-}
-
-/** Every line of the log matching `pred`, read in full (the log grows ~100 KB a day). */
-export function scan(file, pred) {
-  if (!fs.existsSync(file)) return [];
-  return fs.readFileSync(file, 'utf8').split('\n').flatMap((l) => {
-    if (!l) return [];
-    try { const o = JSON.parse(l); return pred(o) ? [o] : []; } catch { return []; }
-  });
-}
+// Log readers live in logfile.mjs; scan also reads logrotate's copies, so
+// /api/history and /api/audit keep their past after the daily rotation.
+export { tail, scan } from './logfile.mjs';
+import { tail, scan } from './logfile.mjs';
 
 const s = (x) => big(x).toString();
 
