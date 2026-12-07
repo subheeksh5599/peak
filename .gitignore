@@ -7,3 +7,6 @@ RESEARCH.md
 *.keypair.json
 id.json
 .DS_Store
+target/
+test-ledger/
+.anchor/

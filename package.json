@@ -1,12 +1,15 @@
 {
-  "name": "yesno",
-  "version": "0.0.0",
+  "name": "peak",
+  "version": "0.1.0",
   "private": true,
-  "description": "Prediction markets any site can host with one script tag. The host keeps 1% of every trade.",
+  "description": "Perpetual futures on how many people are playing a game, on Solana.",
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=20" },
   "scripts": {
-    "test": "node --test experiments/"
+    "test": "node --test keeper/test/",
+    "test:unit": "node --test keeper/test/index.test.mjs",
+    "test:program": "anchor build && cargo test -p peak",
+    "measure": "node --env-file=.env experiments/measure.mjs"
   }
 }

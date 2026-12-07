@@ -1,44 +1,61 @@
 # Evidence
 
-This is the one file in the repo that names outside products, on purpose: a claim about the market needs its sources on the record. Each row says whether it was re-read for this repo (Dec 2 2026).
+Every figure in the README and pitch, with where it was read. This is the one file that names existing products, on purpose: a "nobody has built this" claim is only worth something with the neighbours on the record.
 
-## The problem
+## Live data (re-run `experiments/measure.mjs` to reproduce; values move every hour)
 
-| Claim | Source | Re-read |
-|---|---|---|
-| Solflare disabled new prediction-market buys after Kalshi restricted API access to DFlow, its provider; users were asked to close open positions. Published Jul 3 2026, updated Jul 7 2026. | [Solflare blog](https://solflare.com/blog/solflare-prediction-markets-temporary-pause/) | Yes. No return notice found on that page. |
-| Phantom ran Kalshi markets from December 2025; World replaced them inside Phantom on Jul 1 2026; about a week later World announced a move to Robinhood Chain and gave no technical reason. | [Yahoo Finance / BeInCrypto](https://finance.yahoo.com/markets/crypto/articles/hottest-prediction-market-crypto-just-182250037.html) | Yes. What Phantom uses now was not checked. |
-| Polymarket builder fees: rates set within platform limits, one change per 7 days, 3-day notice, daily payouts with a $0.10 minimum. | [Polymarket docs: builder fees](https://docs.polymarket.com/programs/builders/fees) | Yes. |
-| Polymarket can revoke builder fees "for any reason or no reason". | cited against the page above | **Phrase not found** on the fees page. It may be in the Builder Program terms; find it before quoting. |
+Read 2026-12-07 15:18 UTC from Steam's top-100 chart (`ISteamChartsService/GetGamesByConcurrentPlayers`), Steam store pages (`store.steampowered.com/api/appdetails`) and SteamCharts hourly history (`steamcharts.com/app/<id>/chart-data.json`). Listing thresholds for the run: 50,000 players, 500,000 for free games; index window 24 h, at least 20 samples.
 
-## The neighbours, across chains
-
-| Product (chain) | Practice | Gap it leaves | Source | Re-read |
+| Game | Players then | 24h index | Spot swing in the day | Worst 1h index move, 30 days |
 |---|---|---|---|---|
-| Myriad (BNB Chain, Abstract, Linea), owned by Dastan (Decrypt, Rug Radio) | Markets embedded in Decrypt articles and Rug Radio; API, JS SDK and revenue share for integrators; reports 6M+ trades and $100M cumulative volume by late Nov 2025 | Integrators show Myriad's markets; they do not create their own | [web3wagmi guide](https://blog.web3wagmi.com/myriad-guide), [Decrypt](https://decrypt.co/331611/the-future-of-prediction-markets-is-content-native) | Yes (guide) |
-| Azuro (EVM chains) | Shared liquidity layer; frontends ("affiliates") earn a share of pool margin on volume they originate; 30+ apps, ~$250M volume by late 2024; AZUR token ~99% below peak | Odds and outcomes come from whitelisted data providers; frontends do not create markets | [Onchain Atlas](https://www.onchainatlas.org/azuro-protocol/history) | Yes |
-| Polymarket embeds (Polygon) | Live-odds widget for websites and Substack | Display only; trading happens on Polymarket | [Polymarket help: embeds](https://docs.polymarket.com/polymarket-learn/FAQ/embeds) | Yes |
-| PredictWidget, PredScope | Third-party embeddable odds widgets of other venues' markets | Display only | [PredictWidget](https://predictwidget.com/embed-prediction-market-widget), [PredScope](https://predscope.com/guide/embed-widget) | Search snippet only |
-| Jupiter Prediction API (Solana) | Serves Polymarket and Kalshi markets to apps | The markets are not the app's own: the rented model | [Jupiter developer docs](https://dev.jup.ag/) | Not re-read |
-| Shift Markets, TruePredict | White-label prediction venue software for operators | Whole-platform licence and custody | [Shift Markets](https://finance.yahoo.com/markets/crypto/articles/shift-markets-launches-white-label-142200767.html), [TruePredict](https://www.truepredictsoftware.com/white-label-prediction-platform) | Search snippet only |
-| Solana Actions / Blinks | Transactions from links that unfurl in social feeds | Phantom's developer docs say Blink buttons no longer trigger transactions, with no plans to resume | [builderz guide](https://builderz.dev/blog/solana-blinks-actions-guide) | Yes (cites Phantom docs; Phantom page not opened) |
+| Counter-Strike 2 | 1,069,335 | 763,120 | 162.6% | 3.28% |
+| Dota 2 | 954,744 | 740,907 | 106.5% | 2.74% |
+| PUBG: BATTLEGROUNDS | 646,465 | 328,040 | 800.7% | 9.21% |
+| Slay the Spire 2 | 110,280 | 74,886 | 112.2% | 7.77% |
+| Rust | 106,600 | 87,455 | 127.1% | 4.72% |
+| Grand Theft Auto V Enhanced | 94,354 | 66,286 | 144.3% | 4.08% |
+| Call of Duty | 82,495 | 79,041 | 95.6% | 2.80% |
+| Red Dead Redemption 2 | 78,911 | 65,906 | 126.2% | 3.51% |
+| Cyberpunk 2077 | 73,026 | 67,917 | 114.9% | 3.49% |
+| Phantom Blade Zero | 71,579 | 34,993 | 503.4% | 8.22% |
+| Stardew Valley | 60,213 | 45,170 | 92.7% | 3.37% |
+| Dead by Daylight | 50,657 | 43,640 | 117.2% | 4.27% |
 
-## The market program
+Refused by the listing rule on the same run: ROB RUN, Bongo Cat, Apex Legends, Team Fortress 2, AION 2, Delta Force, War Thunder, TBH: Task Bar Hero, Warframe, VRChat (free and under 500,000); Deadlock (not released); Football Manager 27, Overwatch, Rainbow Six Siege, Probably Stolen (under 50,000). Wallpaper Engine passed the rule and is software, not a game: listing stays a manual admin step for that reason.
 
-| Claim | Source | Re-read |
+Steam's live count and SteamCharts' latest hour agreed for Counter-Strike 2 in `keeper/test/live.test.mjs` (gap under 25%, history under 3 hours old).
+
+## Bots on the chart
+
+- Polygon, "Idle clicker TBH: Task Bar Hero is probably at the top of Steam's charts because of bots": https://www.polygon.com/task-bar-hero-bots-steam-marketplace. Idle games whose items sell on the Steam Community Market climb the chart on farmed accounts; quotes a Banana developer calling it a "legal 'Infinite money glitch'".
+- Eurogamer, "Bongo Cat cracks bot problem…": https://www.eurogamer.net/bongo-cat-cracks-bot-problem-as-inspired-multiplayer-mode-arrives-and-creator-takes-new-idea-to-gamescom. Roughly half of Bongo Cat's ~150,000 daily concurrents were bots; the count fell to ~80,000 when they were removed.
+- gamepressure.com on Banana: https://www.gamepressure.com/newsroom/bongo-cat-now-has-more-players-than-banana-clicker-but-the-realit/z97d86. "By mid-2024, it was reported that only about a third of the players were actual humans."
+- Inven Global: https://www.invenglobal.com/articles/27160/are-steam-concurrent-player-counts-truly-evidence-of-success. Artifact Classic jumped from hundreds to ~10,000 concurrents with no update.
+
+All three idle games named above that were in the 7 Dec top 25 are free to play; the listing rule refuses them.
+
+## People already bet on these numbers
+
+One-off markets on Polymarket (gamma API `public-search`, read 2026-12-07):
+
+| Market | Volume |
+|---|---|
+| Will Lost Ark be #1 for peak players on Steam on February 25? | $41,805 |
+| Will Dota 2 average more Steam players in November than in October? | $2,045 |
+| Will PUBG: BATTLEGROUNDS be Top 3 in Peak Players on Steam on November 22, 5PM ET? | $1,140 |
+
+These are dated yes/no questions that close and disappear. None is a position you can hold, lever or exit at a price.
+
+## Neighbours
+
+| Product | What it does | The gap |
 |---|---|---|
-| Program ID `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` is the same on devnet and mainnet-beta. | [pm-AMM llms.txt](https://predict-pm-amm.dev/llms.txt) | Yes, and confirmed on-chain by `experiments/chain.test.mjs`. |
-| Every USDC↔YES/NO swap pays 2% of the USDC leg; 50% to the market creator, 50% to the protocol. YES↔NO swaps are free. | [pm-AMM llms.txt](https://predict-pm-amm.dev/llms.txt), [Predict on futard.io](https://www.futard.io/launch/E4qjZxcFtC2dHmyq9GBZU1UeRQLbVVKkdNadjyCoSsyn) | Yes (docs). Not yet observed in a real swap. |
-| A swap can no longer skip the creator's half: passing no creator account now requires the signer to be the market authority. | [bet-vault-v2.md, "Also fixed"](https://github.com/sparkfun-labs/pm-amm/blob/main/doc/bet-vault-v2.md) | Yes (docs). |
-| `resolveMarket` is authority-only and only after expiry; there is no built-in oracle. | [pm-AMM llms.txt](https://predict-pm-amm.dev/llms.txt), [hackathon kit](https://predict-pm-amm.dev/hackathon.md) | Yes (docs). Not yet tested. |
-| Commitment vaults: anyone opens one; commits set the launch price; `launch_vault_market` is permissionless after the window when `total ≥ min_total` and deposits the whole pot as liquidity; committers become LPs. | [api-reference.md](https://github.com/sparkfun-labs/pm-amm/blob/main/doc/api-reference.md), [hackathon kit](https://predict-pm-amm.dev/hackathon.md) | Yes (docs). Who becomes the launched market's authority was **not found** in the docs. |
-| On a bet-vault-launched market, `market.authority` is the vault PDA, and the creator half of the fee is the vault's LP compensation. | [bet-vault-v2.md](https://github.com/sparkfun-labs/pm-amm/blob/main/doc/bet-vault-v2.md) | Yes (docs). |
-| The pm-AMM curve keeps LP loss-versus-rebalancing uniform over price and time; constant-product LPs face growing losses as expiry nears. | [Paradigm paper](https://www.paradigm.xyz/writing/pm-amm), [MetaDAO: Predict](https://metadao.fi/companies/predict) | Yes (summary). |
-| Devnet test USDC `3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ`; faucet gives 1,000 per wallet per hour; burner wallets get 1,000 mUSDC + 0.02 SOL. | [hackathon kit](https://predict-pm-amm.dev/hackathon.md) | Mint confirmed on-chain; faucet not yet called. |
-| The program is upgradeable. Upgrade authority: devnet `ETGKSFc7KMu32foPegEGiqFiDX3B2bPXhiFhvm8K7R6Y`, mainnet `2TBg1fasPKnBczbtJpvD6LmEUxNnCoigTDQHB3VnUpv7`. | on-chain, `experiments/chain.test.mjs` | Yes. |
+| Parcl (Solana) | Perps on city home-price indices | Real estate only; monthly-moving data |
+| Polymarket Steam markets (above) | Dated yes/no on rankings | No perp, no leverage, one-off |
+| SteamDB, SteamCharts | Public player-count history | Data only, nothing to trade |
 
-## The price feed
+GitHub repository search on 2026-12-07 for `steam player count prediction market`, `steam players perps`, `steam concurrent players trading`, `video game hype market crypto`, `game player count futures`, `steamcharts betting`: 0 results each.
 
-| Claim | Source | Re-read |
-|---|---|---|
-| Pyth SOL/USD price update account `7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE`, owned by the Pyth receiver `rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ`, feed ID `ef0d8b6f…c280b56d`, live on devnet and mainnet. | on-chain, `experiments/chain.test.mjs` | Yes: 15 s old on devnet at slot 528697201. |
+## Not yet confirmed
+
+- That an oracle network's HTTP job can read Steam's API on devnet. Day-one check 3 in [DESIGN.md](DESIGN.md#9-day-one-checks).
