@@ -126,13 +126,13 @@ export function WalletButton() {
         <DropdownMenuContent align="end" className="w-64">
           <DropdownMenuGroup>
             <DropdownMenuLabel className="num">{short(key, 6)}</DropdownMenuLabel>
-            <div className="num grid grid-cols-2 gap-y-1 px-2 pb-2 text-sm">
+            <div className="grid grid-cols-2 gap-y-1 px-2 pb-2 text-sm">
               <span className="text-muted-foreground">Test USDC</span>
-              <span className="text-right">{balances.usdc == null ? "—" : usdc(balances.usdc.toString())}</span>
+              <span className="num text-right">{balances.usdc == null ? "\u2014" : usdc(balances.usdc.toString())}</span>
               <span className="text-muted-foreground">SOL</span>
-              <span className="text-right">{balances.sol == null ? "—" : balances.sol.toFixed(3)}</span>
+              <span className="num text-right">{balances.sol == null ? "\u2014" : balances.sol.toFixed(3)}</span>
               <span className="text-muted-foreground">Pool shares</span>
-              <span className="text-right">{balances.lp == null ? "—" : usdc(balances.lp.toString())}</span>
+              <span className="num text-right">{balances.lp == null ? "\u2014" : usdc(balances.lp.toString())}</span>
             </div>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
