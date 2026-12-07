@@ -53,7 +53,7 @@ export function Shell({ path, title, children }: { path: string; title: string; 
             <SidebarMenuItem>
               <SidebarMenuButton size="lg" render={<a href="/" aria-label="PEAK home page" />}>
                 <Mark />
-                <span className="text-lg font-medium tracking-tight group-data-[collapsible=icon]:hidden">PEAK</span>
+                <span className="text-lg font-medium group-data-[collapsible=icon]:hidden">PEAK</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -89,10 +89,10 @@ export function Shell({ path, title, children }: { path: string; title: string; 
         </SidebarFooter>
       </Sidebar>
       <SidebarInset className="bg-background">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur md:px-6">
-          <SidebarTrigger className="-ml-1" />
-          <h1 className="text-base font-medium">{title}</h1>
-          <div className="ml-auto">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background px-4 md:px-6">
+          <SidebarTrigger className="-ml-1 size-10 md:size-8" aria-label="Toggle navigation" />
+          <h1 className="min-w-0 truncate text-base font-medium">{title}</h1>
+          <div className="ml-auto shrink-0">
             <WalletButton />
           </div>
         </header>
