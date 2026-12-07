@@ -47,10 +47,13 @@ export function parseCommunityInGame(html) {
  */
 export async function communityInGame(appId) {
   const url = `${COMMUNITY}/app/${appId}`;
-  const res = await fetch(url, {
-    headers: { "user-agent": UA, cookie: AGE_COOKIE },
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  });
+  const get = () => fetch(url, { headers: { "user-agent": UA, cookie: AGE_COOKIE }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  let res = await get();
+  if (res.status === 429) {
+    // The community site rate-limits per IP; one polite retry, then give up until the next pass.
+    await new Promise((r) => setTimeout(r, 5_000));
+    res = await get();
+  }
   if (!res.ok) throw new Error(`${url} answered HTTP ${res.status}`);
   const players = parseCommunityInGame(await res.text());
   if (players == null) throw new Error(`Steam Community hub shows no in-game count for app ${appId}`);

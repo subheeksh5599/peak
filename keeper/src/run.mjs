@@ -53,12 +53,15 @@ const errText = (e) => {
 // appId -> last hour audited, seeded from the log so a restart does not repeat audit lines.
 const audited = auditedFromLog(recent(LOG, 2000));
 
-async function readSources(appId, chart) {
+async function readSources(appId, chart, wantCommunity) {
   const reads = { live: null, chart: null, community: null };
   try { reads.live = await currentPlayers(appId); } catch (e) { log('source-failed', { appId, source: SOURCES[0], error: errText(e) }); }
   const row = chart?.ranks.find((r) => r.appId === appId);
   if (row) reads.chart = { players: row.players, readAt: chart.readAt };
-  try { reads.community = await communityInGame(appId); } catch (e) { log('source-failed', { appId, source: SOURCES[2], error: errText(e) }); }
+  // steamcommunity.com rate-limits per IP (HTTP 429 seen from the VPS), so ask only when keeper 2 could vote.
+  if (wantCommunity) {
+    try { reads.community = await communityInGame(appId); } catch (e) { log('source-failed', { appId, source: SOURCES[2], error: errText(e) }); }
+  }
   // SteamCharts' hourly record: not a vote (it lags an hour), the audit's reference.
   let points = [];
   try { points = (await history(appId)).points; } catch (e) { log('source-failed', { appId, source: 'steamcharts-hourly', error: errText(e) }); }
@@ -70,7 +73,7 @@ async function votePass(hour) {
   let chart = null;
   try { chart = await topChart(); } catch (e) { log('source-failed', { source: SOURCES[1], error: errText(e) }); }
   for (const m of markets) {
-    const { reads, points } = await readSources(m.appId, chart);
+    const { reads, points } = await readSources(m.appId, chart, needsVote(m, 2, hour));
     let cur = m;
     for (const k of voteOrder(hour, KEEPERS.length)) {
       if (!needsVote(cur, k, hour)) continue;
