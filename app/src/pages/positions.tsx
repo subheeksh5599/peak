@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Panel, Reading, Side, reportError, reportTx } from "@/components/bits";
+import { NONE, Panel, Reading, Side, reportError, reportTx } from "@/components/bits";
 import { useMint, useSigner, useWalletBalances } from "@/components/wallet";
 import { useApi, type Position } from "@/lib/api";
 import { cancelOrder, closePosition } from "@/lib/chain";
@@ -80,11 +80,11 @@ export function PositionsPage() {
                 <TableCell><a href={`#/market/${p.appId}`} className="hover:underline">{name(p.appId)}</a></TableCell>
                 <TableCell><Side side={p.side} /></TableCell>
                 <TableCell className="num text-right">{usdc(p.size)}</TableCell>
-                <TableCell className="num text-right">{p.entryPrice ? price(p.entryPrice) : "—"}</TableCell>
-                <TableCell className="num text-right">{p.mark ? price(p.mark) : "—"}</TableCell>
-                <TableCell className={`num text-right ${p.pnl && Number(p.pnl) < 0 ? "text-loss" : ""}`}>{p.pnl ? signedUsdc(Number(p.pnl) - Number(p.funding ?? 0)) : "—"}</TableCell>
+                <TableCell className="num text-right">{p.entryPrice ? price(p.entryPrice) : NONE}</TableCell>
+                <TableCell className="num text-right">{p.mark ? price(p.mark) : NONE}</TableCell>
+                <TableCell className={`num text-right ${p.pnl && Number(p.pnl) < 0 ? "text-loss" : ""}`}>{p.pnl ? signedUsdc(Number(p.pnl) - Number(p.funding ?? 0)) : NONE}</TableCell>
                 <TableCell className="num text-right">{usdc(p.equity ?? p.collateral)}</TableCell>
-                <TableCell className="num text-right">{p.liquidationPrice ? players(Number(p.liquidationPrice) / 1e6) : "—"}</TableCell>
+                <TableCell className="num text-right">{p.liquidationPrice ? players(Number(p.liquidationPrice) / 1e6) : NONE}</TableCell>
                 <TableCell className={`text-sm ${p.liquidatable ? "text-loss" : "text-muted-foreground"}`}>{statusText(p)}</TableCell>
                 <TableCell className="text-right">
                   {p.status === "pending" && <Button size="sm" variant="outline" disabled={busy === p.address} onClick={() => act(p, "cancel")}>Cancel</Button>}
