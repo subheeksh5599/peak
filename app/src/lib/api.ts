@@ -126,6 +126,17 @@ export interface LogLine {
   gap?: number;
 }
 
+/**
+ * One line per event, market, hour and keeper. The keeper re-logs an hour's audit after a
+ * restart, so the raw log repeats lines; the latest copy of each wins, in log order.
+ */
+export function dedupeLog(lines: LogLine[]): LogLine[] {
+  const latest = new Map<string, number>();
+  lines.forEach((l, i) => latest.set(`${l.event}|${l.appId ?? ""}|${l.hour ?? ""}|${l.keeper ?? ""}|${l.event.endsWith("-failed") ? l.error ?? "" : ""}`, i));
+  const keep = new Set(latest.values());
+  return lines.filter((_, i) => keep.has(i));
+}
+
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`/api/${path}`, { cache: "no-store" });
   const body = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
