@@ -9,7 +9,7 @@
     "prebuild": "node scripts/sync-idl.mjs",
     "build": "tsc -p tsconfig.json && vite build && node scripts/publish.mjs",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --test test/"
+    "test": "node --test 'test/*.test.mjs'"
   },
   "dependencies": {
     "@anchor-lang/core": "^1.2.2",
