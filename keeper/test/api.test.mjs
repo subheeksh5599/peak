@@ -188,3 +188,15 @@ test('HTTP: chain failures are 502, health not ok when the log is silent', async
   const h = await (await fetch(base + '/api/health')).json();
   assert.deepEqual(h, { ok: false, lastPass: null, passAgeSecs: null, lastVote: null, lastAcceptedHour: null });
 });
+test('HTTP: positions are read from the chain once per cache window, whichever owner asks', async (t) => {
+  let scans = 0;
+  const withPositions = { account: { ...program.account, position: { all: async () => { scans++; return []; } } } };
+  const { base, close } = await serve(createApi({ log: LOG, cacheMs: 60_000, tickSecs: 60, connection, program: withPositions }));
+  t.after(close);
+  for (const owner of [Keypair.generate().publicKey, Keypair.generate().publicKey, ADDR]) {
+    const r = await fetch(`${base}/api/positions?owner=${owner.toBase58()}`);
+    assert.equal(r.status, 200);
+    assert.deepEqual(await r.json(), []);
+  }
+  assert.equal(scans, 1);
+});

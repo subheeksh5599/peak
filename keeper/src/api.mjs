@@ -153,7 +153,10 @@ export function createApi({ log: LOG, cacheMs: CACHE_MS, tickSecs: TICK_SECS, li
       const owner = new PublicKey(q.get('owner') ?? '');
       const { config, markets, now } = await state();
       const byAddr = new Map(markets.map((m) => [m.address.toBase58(), m]));
-      const mine = (await readPositions(program)).filter((x) => x.owner.equals(owner));
+      // Every position in one getProgramAccounts call, shared across owners for the cache window:
+      // uncached, each request would hit the RPC the keeper also votes through.
+      const all = await memo('positions', () => readPositions(program));
+      const mine = all.filter((x) => x.owner.equals(owner));
       return mine.map((pos) => {
         const m = byAddr.get(pos.market.toBase58());
         const status = statusName(pos.status);
