@@ -9,7 +9,7 @@ export function Stat({ label, value, sub, className }: { label: string; value: R
   return (
     <div className={cn("flex flex-col gap-1", className)}>
       <span className="text-sm text-muted-foreground">{label}</span>
-      <span className="num text-2xl leading-8">{value}</span>
+      <span className="figure text-2xl leading-8">{value}</span>
       {sub != null && <span className="text-sm text-muted-foreground">{sub}</span>}
     </div>
   );
@@ -17,9 +17,9 @@ export function Stat({ label, value, sub, className }: { label: string; value: R
 
 export function Panel({ title, action, children, className }: { title?: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-xl border bg-card p-5", className)}>
+    <section className={cn("min-w-0 rounded-xl border bg-card p-5", className)}>
       {(title || action) && (
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           {title && <h2 className="text-base font-medium">{title}</h2>}
           {action}
         </div>
@@ -29,11 +29,23 @@ export function Panel({ title, action, children, className }: { title?: string; 
   );
 }
 
-export function TxLink({ sig, children }: { sig: string | null | undefined; children?: ReactNode }) {
-  if (!sig) return <span className="text-muted-foreground">—</span>;
+/** The mark for a value not read yet, or not existing yet. Never a stand-in number. */
+export const NONE = "\u2014";
+export function Unread() {
+  return <span className="text-muted-foreground">{NONE}</span>;
+}
+
+export function TxLink({ sig, children, iconOnly }: { sig: string | null | undefined; children?: ReactNode; iconOnly?: boolean }) {
+  if (!sig) return <Unread />;
   return (
-    <a href={explorerTx(sig)} target="_blank" rel="noreferrer" className="num inline-flex items-center gap-1 text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-      {children ?? `${sig.slice(0, 6)}…`}
+    <a
+      href={explorerTx(sig)}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={iconOnly ? `Transaction ${sig.slice(0, 6)} on the explorer` : undefined}
+      className="num inline-flex items-center gap-1 rounded-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+    >
+      {iconOnly ? null : children ?? `${sig.slice(0, 6)}…`}
       <ExternalLink className="size-3" />
     </a>
   );
