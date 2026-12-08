@@ -60,7 +60,7 @@ An illustration, not a forecast: Counter-Strike 2 alone had 984,950 people playi
 | LP | — | open fees, funding, losing traders' losses |
 | Liquidator | the transaction fee | a share of the liquidated size |
 
-## Score against the judging questions
+## Score against the questions that matter
 
 | Question | Score | Why |
 |---|---|---|
