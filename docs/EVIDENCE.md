@@ -173,3 +173,21 @@ The upgrade did not break the normal path. After it, the console placed and then
 | 8 Dec 05:05:25 | Keeper fills a Counter-Strike 2 order owned by `EygDkCJC7q5xGQEuSEqeSre4v8pTAapNV3TEi6ZRcpTM` | `FillPosition` | [`4jDL5xhG…o9otn4it7`](https://explorer.solana.com/tx/4jDL5xhGHpcus1nVh31tKGDYY1WCHZQo4ZRwoCEFQ1YXM4pbMPDhQg878aR9pQKVTspYEETXW6EkZJYo9otn4it7?cluster=devnet) |
 
 `EygDkCJC…TpM` is not one of my keys (the position account `5DbCDFTf…WWKG3Xc` stores it as owner). That is its second filled order on devnet, after the one in the 03:00 pass above, so people outside the project are trading the devnet markets.
+
+## Check the keepers yourself (`npm run verify`)
+
+`scripts/verify.mjs` needs no key and no server of ours. It reads every market from the chain, rebuilds each index from the hourly samples the program stores, and compares every stored hour with SteamCharts' record for that hour. It exits 1 if any quoted index does not follow from its samples. Run at 05:08 UTC on 8 December:
+
+```
+$ SOLANA_RPC_URL=https://api.devnet.solana.com node scripts/verify.mjs
+{"appId":570,"quoted":663324,"rebuilt":663324,"indexMatches":true,"hoursOnChain":14,"hoursAudited":13,"meanGap":0.0345,"worstGap":0.1618}
+{"appId":730,"quoted":719838,"rebuilt":719838,"indexMatches":true,"hoursOnChain":14,"hoursAudited":13,"meanGap":0.0302,"worstGap":0.0795}
+{"appId":252490,"quoted":86521,"rebuilt":86521,"indexMatches":true,"hoursOnChain":14,"hoursAudited":13,"meanGap":0.0246,"worstGap":0.0504}
+{"appId":431960,"quoted":59843,"rebuilt":59843,"indexMatches":true,"hoursOnChain":14,"hoursAudited":13,"meanGap":0.0272,"worstGap":0.067}
+{"appId":1091500,"quoted":0,"rebuilt":0,"indexMatches":true,"hoursOnChain":1,"hoursAudited":0,"meanGap":null,"worstGap":0}
+{"appId":1938090,"quoted":0,"rebuilt":0,"indexMatches":true,"hoursOnChain":1,"hoursAudited":0,"meanGap":null,"worstGap":0}
+{"appId":2868840,"quoted":61878,"rebuilt":61878,"indexMatches":true,"hoursOnChain":14,"hoursAudited":13,"meanGap":0.0368,"worstGap":0.1188}
+{"appId":3240220,"quoted":0,"rebuilt":0,"indexMatches":true,"hoursOnChain":1,"hoursAudited":0,"meanGap":null,"worstGap":0}
+```
+
+All eight quoted indexes match their rebuild (the three new markets quote 0 until they have 6 hours, and so does the rebuild). On the five open markets the mean gap to SteamCharts is 2.5% to 3.7%; the worst single hour is 16.2% (Dota 2 at 00:00 UTC, 561,962 accepted against SteamCharts' 471,015, while the count was falling fast). SteamCharts polls Steam at its own minute in the hour, so a few percent apart is expected when the count is moving. With `--hours` the script prints every hour; for Dota 2 most accepted hours sit above SteamCharts' point, which is what reading a falling evening count a little earlier in the hour looks like, and also what a keeper shading up would look like. That is why the check is public: anyone can watch the sign of the gap over days.
