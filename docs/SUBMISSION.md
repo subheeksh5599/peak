@@ -1,0 +1,82 @@
+# PEAK: submission answers
+
+One section per form field, ready to paste. Every figure here is also in the README or docs/EVIDENCE.md.
+
+## Project name
+
+PEAK
+
+## One-liner
+
+Go long or short on how many people are playing a Steam game: perpetual futures on live player counts, on Solana.
+
+## Description
+
+Every game on Steam shows a public number: how many people are playing it right now. PEAK turns that number into a market. You pick a game, put up test USDC, and go long if you think more people will play it or short if you think they will leave. There is no end date. You hold the position as long as you like, with up to 3x leverage, and close it when you want. A pool of liquidity providers takes the other side of every trade and earns the fees.
+
+It runs on Solana devnet today with five games: Counter-Strike 2, Dota 2, Rust, Wallpaper Engine and Slay the Spire 2. Anyone with a Solana wallet can open the site, get test USDC from a button, and trade.
+
+## Problem
+
+A game's player count is the number gaming watches most. It decides whether a launch was a hit, whether a studio's next game gets funded, and whether a streamer's audience follows. People already bet on it: prediction markets have listed questions like "Will Lost Ark be #1 for peak players on Steam on February 25?" ($41,805 traded). But each of those is a one-off yes/no ticket. Someone has to list it, it closes on a date, and you cannot hold a view for as long as you want, add leverage, or get out at a fair price halfway.
+
+The raw number is also hard to trade honestly. It swings every day as players wake up and go to sleep: on 7 December 2026 Counter-Strike 2's count moved 162.6% between its quietest and busiest hour, PUBG's 800.7%. A market on the raw count would pay whoever trades the clock. And it can be faked: free idle games have reached Steam's top 10 with half or more of their players being bots.
+
+## Solution
+
+PEAK is a perpetual market on the count itself. "Perpetual" means the position has no expiry date: you are paid the change in the number while you hold.
+
+- The price is not the live count but the average of the last 24 hourly counts, worked out by the Solana program. The daily up-and-down cancels out: over 30 days the worst one-hour move of that average was 2.64% to 9.21% across the listed games.
+- No order fills at the number you see on screen. It fills at the first hourly price posted after you click, so nobody can buy just before an hour they already know.
+- If today is running above yesterday, the average is bound to rise. Longs pay shorts for that predictable rise while they hold it ("drift funding"). On a month of real Steam data this cut the best chart-reading strategy from +4.58% per trade to +0.33%, below the fees.
+- Joining the side that is already crowded costs a small premium, so an expected move is priced in before it happens.
+- A sudden jump of more than 30% in one hour is held until the next hour confirms it. That lets a real launch through and stops a one-hour bot burst. Free games need ten times more players than paid ones before they can be listed, because fake free accounts cost nothing.
+- The pool sets aside the most each position can win, so a winner is always paid.
+
+## Why Solana
+
+- The market needs many small transactions: three keepers vote a count for every game every hour, orders fill at the next hour, and funding accrues by the second. Each of those costs a fraction of a cent on Solana.
+- Every rule that touches money runs inside the program: the average, the jump breaker, fills, the pool's reserve, funding and liquidation. The keepers can post a number, but they cannot move funds or decide a price on their own.
+- Fills, settlements and liquidations can be triggered by anyone, so trades do not depend on one server staying up.
+- Traders sign with their own wallet (Phantom, Solflare, Backpack) and the transaction goes straight to the chain. The website only reads data and hands out test tokens.
+
+## How it works
+
+1. Three keepers each read Steam's player count through a different Steam service: the per-game Web API, Steam's top-100 chart, and the Steam Community hub. Each signs a vote on chain for that hour.
+2. The program accepts the hour once two votes agree within 10% and takes their median. One wrong keeper cannot move the price. The order the keepers vote in rotates every hour.
+3. After each hour, the keeper compares the accepted count with SteamCharts, a separate public record, and logs the gap. Anyone can see that comparison on the Keepers page.
+4. The program keeps the last 24 accepted hours and their average is the market price (the "index").
+5. A trader places an order: long or short, collateral, leverage from 1x to 3x. The site simulates the transaction first. If the program would refuse it, the trader sees the program's own reason and nothing is sent. Otherwise the wallet signs and sends it.
+6. When the next hour is posted, the order fills at that index plus the crowding premium. Closing works the same way: it pays out at the next hour's index.
+7. If a position's value falls under its maintenance margin, anyone can liquidate it for a fee and the trader gets back what is left.
+8. Liquidity providers deposit into the pool at a share price that counts every open position's current profit or loss, so nobody can leave just before a loss or join just after a gain.
+
+## Tech stack
+
+- Program: Rust, Anchor 1.2.2, SPL Token; tested with LiteSVM (27 rule tests against the compiled program).
+- Keepers, read API and faucet: Node 20+, `@anchor-lang/core`, `@solana/web3.js`, `@solana/spl-token`; data from the Steam Web API, Steam Community and SteamCharts.
+- Console: Vite, React 19, Tailwind CSS v4, shadcn components on Base UI, Recharts, Lucide icons, Zustand; wallets through `@solana/wallet-adapter` with Wallet Standard.
+- Hosting: Vercel for the site, Caddy and pm2 on a server for the keepers, API and faucet.
+- Testing: 112 tests (27 program, 74 keeper and server, 11 console), run in GitHub Actions on every push; a headless-Chrome script that drives the live console with a real wallet.
+
+## What's live
+
+- Site: https://peak-beta-jade.vercel.app (trading console at https://peak-beta-jade.vercel.app/app/)
+- Code: https://github.com/subheeksh5599/peak
+- Program on devnet: https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet
+
+On Solana devnet: five markets open since about 22:00 UTC on 7 December 2026; three keepers voting every hour since 16:30 UTC that day; a faucet that gives each wallet 1,000 test USDC and 0.02 SOL for fees; a public API with market, pool, position and keeper data. A pool deposit, a withdrawal, three orders and a cancel have been sent from the console on devnet, each with an explorer link in docs/EVIDENCE.md.
+
+Not done yet: no liquidation has happened on devnet, all three keeper keys are run by me, and the program has not been audited.
+
+## What's next
+
+- Hand two of the three keeper keys to independent operators, on separate machines and RPC providers.
+- Move the program's upgrade authority to a multisig and the admin key off a file, as listed in docs/SECURITY.md.
+- Open markets on a full 24-hour warm-up (devnet uses 6 hours so it could trade the same day).
+- List more games as they pass the listing rule.
+- Mainnet with real USDC once the above are done.
+
+## Team
+
+Solo builder. GitHub: https://github.com/subheeksh5599 · X: https://x.com/KomariS18774
