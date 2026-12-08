@@ -593,18 +593,21 @@ A keeper only votes a reading taken inside the hour it votes for. The program cl
 
 | Item | Status | Proof |
 |---|---|---|
-| Program logic: keeper quorum, index, breaker, next-hour fills, drift funding, skew premium, open-interest cap, pool, positions, funding, liquidation | Real, tested in a local Solana VM | `programs/peak/tests/rules.rs`, 27 passing |
-| Devnet deployment, five markets open | Real, live | [`deploy/devnet.json`](deploy/devnet.json), program [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet), `GET /api/markets` |
+| Program logic: keeper quorum, index, breaker, next-hour fills, drift funding, skew premium, open-interest cap, pool, positions, funding, liquidation, event pause | Real, tested in a local Solana VM | `programs/peak/tests/rules.rs`, 32 passing |
+| Devnet deployment, eight markets (five open, three warming up) | Real, live; program upgraded 8 Dec 04:58 UTC for the event pause | [`deploy/devnet.json`](deploy/devnet.json), program [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet), `GET /api/markets` |
 | Keepers voting every hour from three Steam services, SteamCharts audit | Real, live since 7 Dec 2026 16:30 UTC | votes on chain from the three keeper keys; Keepers page; `keeper/test/sources.test.mjs`, `keeper/test/live.test.mjs` |
 | Trading console: markets, order ticket, positions, pool, keepers, faucet button | Real, live | [peak-beta-jade.vercel.app/app/](https://peak-beta-jade.vercel.app/app/); deposit, withdraw, three orders and a cancel sent from it ([EVIDENCE.md](docs/EVIDENCE.md#trades-through-the-console-on-devnet-7-8-dec-2026)) |
 | A fill and a settlement on devnet | Real, through the live site on 8 Dec | CS2 2x long filled at 763,952.43, settled at the 04:00 index and paid 93.21 back on 99.90; Slay the Spire 2 3x short filled at 59,426.44 and paid 46.93 back on 49.95. Every transaction in [EVIDENCE](docs/EVIDENCE.md) |
+| Event pause on Steam store events | Real, live on devnet | Cyberpunk 2077 and GTA V Enhanced paused by all three keepers on 8 Dec; six `PostEvent` transactions in [EVIDENCE](docs/EVIDENCE.md#event-pause-on-devnet-8-dec-2026); `keeper/test/events.test.mjs` |
+| Traders who are not me | Real, two fills | wallet `EygDkCJC…TpM` had Counter-Strike 2 orders filled at 03:03 and 05:05 UTC on 8 Dec ([EVIDENCE](docs/EVIDENCE.md#event-pause-on-devnet-8-dec-2026)) |
+| Keeper output checkable without trusting me | Real | `npm run verify` rebuilt all 8 indexes from the chain and matched them at 05:08 UTC on 8 Dec; `keeper/test/verify.test.mjs` |
 | Liquidation bot | Built; **not yet seen firing on devnet** (no position has fallen under maintenance) | `keeper/src/run.mjs` simulates every filled position each pass; the rule itself is covered by `liquidation_pays_the_liquidator_a_fee_and_returns_the_rest_to_the_trader` |
 | Read API and faucet | Real, live | `keeper/test/api.test.mjs`, `keeper/test/faucet.test.mjs`; `GET /api/health`, `GET /api/faucet` |
 | Console numbers match the program | Real, tested | `keeper/test/math.test.mjs` checks the port against the first local fill and the rule tests |
 | Wallet flow driven end to end in a real browser | Real | `app/e2e/wallet-flow.mjs`: headless Chrome with an injected Wallet Standard wallet whose signatures are made in Node; it sent the devnet transactions in EVIDENCE |
 | Chart readers no longer beat the market (worst 458 → 73 bps) | Real, replayed on a month of Steam history for 15 games | `experiments/drift.mjs` |
 | Measured swings, index moves, listing results | Real, from 7 Dec 2026 data | `experiments/measure.mjs`, [EVIDENCE.md](docs/EVIDENCE.md) |
-| Independent keeper operators (quorum code is built; all three keys are run by me) | **Pending** | [DESIGN.md](docs/DESIGN.md#7-who-controls-what) |
+| Independent keeper operators (quorum code is built; all three keys are run by me; `npm run verify` lets anyone check their output meanwhile) | **Pending** | [DESIGN.md](docs/DESIGN.md#7-who-controls-what) |
 | Landing page fonts and build | Reused from a third-party site's build; the font licence is not cleared | `web/_next/` |
 | Audit | None | [docs/SECURITY.md](docs/SECURITY.md) is an internal review |
 
@@ -654,7 +657,9 @@ Wallets connect through Wallet Standard (Phantom, Solflare, Backpack and any oth
 
 ## Limitations
 
-- **The keepers are all mine.** The quorum code is built and tested, but three keys on one server run by one person are one point of trust. Every vote is public and SteamCharts is a second record anyone can check against.
+- **The keepers are all mine.** The quorum code is built and tested, but three keys on one server run by one person are one point of trust. Every vote is public, and `npm run verify` lets anyone rebuild every index from the chain and compare each hour with SteamCharts without a key. That catches a wrong index or a steady lean; it does not stop two keys from posting one.
+- **A publisher knows its own dates first.** A studio knows its sale, free weekend or update date before the store shows it. The event pause cannot see that; the open-interest cap is the only bound.
+- **The event pause has one source.** All three keepers read the same Steam store endpoint for events, so the event quorum is three keys on one source. A store outage or a wrong discount flag reaches all three. A pause stops new positions only, never exits, and lasts at most 14 days per vote.
 - **All three sources are Steam.** They are separate Steam services with separate caches, but nothing outside Steam measures this number, so a Steam-side error reaches all three. The quorum catches one broken endpoint, not Steam being wrong.
 - **The devnet index opens after 6 hours, not 24.** So the markets could trade the same day, devnet uses `min_samples` 6 (`deploy/params.devnet.json`); mainnet would use 24 (`deploy/params.mainnet.example.json`). Until 24 hours exist, the index is the mean of fewer hours and still carries part of the daily cycle. The drift target needs 27 hours of history; until then it equals the index.
 - **The liquidation bot has not fired on devnet yet.** It runs every pass, but no devnet position has fallen under maintenance so far.
