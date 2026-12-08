@@ -137,7 +137,7 @@ Captured from the live console at 02:40 UTC on 8 December 2026 (files in `docs/s
 
 ## ▶ See it in one command
 
-The keeper, faucet, read API and static-server tests, including ten against Steam's live services (network only, no key, no wallet):
+The keeper, event rule, verify, faucet, read API and static-server tests, including ten against Steam's live services (network only, no key, no wallet):
 
 ```
 $ npm test
@@ -145,89 +145,105 @@ $ npm test
 > peak@0.1.0 test
 > node --test 'keeper/test/*.test.mjs'
 
-✔ tail: missing file is empty (0.480209ms)
-✔ tail: newest `limit` lines, newest last, junk lines skipped (0.285334ms)
-✔ tail: the line cut by the read window is dropped, even when the fragment parses (0.161916ms)
-✔ scan: every matching line of the whole file (0.23475ms)
-✔ paramsOut: numbers stay numbers, big values become strings, keepers trimmed to keeperCount (0.8605ms)
-✔ marketOut: warming up until the first index, with n/m hours (0.149416ms)
-✔ marketOut: a held jump pauses trading (0.08775ms)
-✔ marketOut: open while the index is fresh, stale after maxStalenessSecs (0.095708ms)
-✔ marketOut: listing name or a fallback, strings for money, OI cap = index * oiPerPlayer (0.108166ms)
+✔ tail: missing file is empty (0.489666ms)
+✔ tail: newest `limit` lines, newest last, junk lines skipped (0.287666ms)
+✔ tail: the line cut by the read window is dropped, even when the fragment parses (0.1655ms)
+✔ scan: every matching line of the whole file (0.227583ms)
+✔ paramsOut: numbers stay numbers, big values become strings, keepers trimmed to keeperCount (0.87725ms)
+✔ marketOut: warming up until the first index, with n/m hours (0.171458ms)
+✔ marketOut: a held jump pauses trading (0.087833ms)
+✔ marketOut: a quorum pause for a Steam event closes new positions, one keeper alone does not (0.141208ms)
+✔ marketOut: open while the index is fresh, stale after maxStalenessSecs (0.09225ms)
+✔ marketOut: listing name or a fallback, strings for money, OI cap = index * oiPerPlayer (0.111167ms)
 ▶ HTTP routes
-  ✔ health: ok when the last pass is recent (7.834ms)
-  ✔ history: accepted and held hours for one app only (1.300916ms)
-  ✔ history: 400 without appId (0.744917ms)
-  ✔ audit: one app, or every app without appId (0.970959ms)
-  ✔ log: passes filtered out, limit applied before the filter (0.811041ms)
-  ✔ positions: 400 for a bad or missing owner (0.810542ms)
-  ✔ markets: read from the chain once, then cached (1.639792ms)
-  ✔ 405 for POST, 204 for OPTIONS, 404 for an unknown route (1.504375ms)
-✔ HTTP routes (17.720584ms)
-✔ HTTP: chain failures are 502, health not ok when the log is silent (2.508542ms)
-✔ HTTP: positions are read from the chain once per cache window, whichever owner asks (2.0475ms)
-✔ a wallet claims once a day (0.360583ms)
-✔ one address cannot claim for many wallets (0.0605ms)
-✔ SOL stops at the daily cap; test USDC still flows (0.249625ms)
-✔ a wallet that already has fee money gets no SOL (0.042125ms)
-✔ behind the proxy the address is the entry the proxy appended, not one the client wrote (0.064917ms)
-✔ expired wallet locks are dropped at the day boundary; live ones stay (0.049625ms)
-✔ the state file is replaced whole (0.515958ms)
-✔ a failed SOL send still counts the claim, so the wallet cannot mint again (0.261417ms)
-✔ a failed mint records nothing (0.0715ms)
-✔ a full claim sends SOL and counts it (0.088375ms)
-✔ IPv6 addresses count per /64, so one connection cannot rotate through its prefix (0.220417ms)
-✔ claims run one at a time and a full queue answers 503 instead of growing (0.129958ms)
-✔ hourly keeps the last reading of each hour inside the window (0.518709ms)
-✔ rolling index refuses to quote a thin window (0.076167ms)
-✔ rolling index cancels a daily cycle (0.501708ms)
-✔ cross-check refuses stale history and disagreeing sources (0.062875ms)
-✔ breaker holds a one-hour spike and drops it when the next hour does not confirm (0.058792ms)
-✔ breaker accepts a launch spike once the next hour confirms it (0.037084ms)
-✔ listing refuses free games that idle accounts could prop up (0.045666ms)
-✔ Steam returns a live count for Counter-Strike 2 (168.946542ms)
-✔ Steam's top-100 chart lists 100 games (505.062875ms)
-✔ store facts mark Counter-Strike 2 as free to play (353.188ms)
-✔ SteamCharts history yields a full 24-hour index for Counter-Strike 2 (349.888625ms)
-✔ Steam's live count and the latest SteamCharts hour agree (46.109792ms)
-✔ Steam Community hub counts players in game for app 730, within 10% of Steam live (679.655166ms)
-✔ Steam Community hub counts players in game for app 570, within 10% of Steam live (1246.288709ms)
-✔ Steam Community hub counts players in game for app 252490, within 10% of Steam live (420.680042ms)
-✔ Steam Community hub counts players in game for app 431960, within 10% of Steam live (488.726167ms)
-✔ Steam Community hub counts players in game for app 2868840, within 10% of Steam live (409.770208ms)
-✔ scan reads logrotate copies oldest first, then the live file (1.414917ms)
-✔ scan still reads the rotated copies while the live file is missing (0.240583ms)
-✔ recent reaches into yesterday when the live file was just truncated (0.366791ms)
-✔ fill price matches the program on the first local fill (CS2 long, 988,534.560452) (0.332333ms)
-✔ fill price matches the rule tests: crowded side pays more, premium capped (0.058083ms)
-✔ a long is valued as the rule test pays it: 129.537 USDC after +15% and four hours of funding (0.486042ms)
-✔ drift funding: a long pays while the target sits above the index (0.047542ms)
-✔ the liquidation price is where equity meets maintenance (0.11075ms)
-✔ pool value subtracts what open positions are winning (0.077458ms)
-✔ / serves the landing page as html (6.453166ms)
-✔ /app redirects to /app/, which serves the console (1.351375ms)
-✔ unknown files are 404 (0.434291ms)
-✔ path traversal out of the root is 403 (0.737083ms)
-✔ a sibling directory sharing the root prefix is not served (0.299791ms)
-✔ a malformed escape is a 400, and the server keeps serving (0.616875ms)
-✔ /api/* is forwarded to the API with query, client address and status (7.545041ms)
-✔ /api/faucet POST goes to the faucet with its body; upstream status passes through (2.2005ms)
-✔ an unreachable upstream is a 502 (0.850042ms)
-✔ each keeper votes its own source, only for readings taken in that hour (0.408458ms)
-✔ the vote order rotates each hour, so every source is in the deciding pair two hours in three (1.030042ms)
-✔ the community hub count is parsed from the page, or null when the page shows none (0.1695ms)
-✔ a missing or zero reading is no vote (0.046792ms)
-✔ a keeper does not vote twice, nor for an hour the chain already closed (0.056ms)
-✔ the audit compares the accepted count with the independent hourly record (0.0855ms)
-✔ a restart reseeds the audited hours from the log, newest hour per app (0.069541ms)
-ℹ tests 74
+  ✔ health: ok when the last pass is recent (7.892417ms)
+  ✔ history: accepted and held hours for one app only (1.287292ms)
+  ✔ history: 400 without appId (0.685958ms)
+  ✔ audit: one app, or every app without appId (0.992791ms)
+  ✔ log: passes filtered out, limit applied before the filter (0.956417ms)
+  ✔ positions: 400 for a bad or missing owner (0.978583ms)
+  ✔ markets: read from the chain once, then cached (1.608292ms)
+  ✔ 405 for POST, 204 for OPTIONS, 404 for an unknown route (1.519292ms)
+✔ HTTP routes (18.039125ms)
+✔ HTTP: chain failures are 502, health not ok when the log is silent (2.513917ms)
+✔ HTTP: positions are read from the chain once per cache window, whichever owner asks (2.223291ms)
+✔ a game at full price calls for no pause (0.387417ms)
+✔ a shallow discount is left to the market (0.468875ms)
+✔ a deep discount pauses until a day after it ends (0.237291ms)
+✔ a free weekend pauses until a day after it ends, even on a free game listing rule (0.04525ms)
+✔ a free weekend that already ended calls for nothing (0.040875ms)
+✔ a paid game that turns free-to-play pauses for the longest the program allows (0.035916ms)
+✔ a pause is capped at what the program accepts (0.036542ms)
+✔ a keeper only raises its own vote, so an ended sale never cuts its tail short (0.045542ms)
+✔ the market is paused only as long as a quorum of keepers agree (mirrors the program) (0.071ms)
+✔ a wallet claims once a day (0.377ms)
+✔ one address cannot claim for many wallets (0.065834ms)
+✔ SOL stops at the daily cap; test USDC still flows (0.246458ms)
+✔ a wallet that already has fee money gets no SOL (0.047625ms)
+✔ behind the proxy the address is the entry the proxy appended, not one the client wrote (0.064166ms)
+✔ expired wallet locks are dropped at the day boundary; live ones stay (0.053625ms)
+✔ the state file is replaced whole (0.55125ms)
+✔ a failed SOL send still counts the claim, so the wallet cannot mint again (0.255875ms)
+✔ a failed mint records nothing (0.073417ms)
+✔ a full claim sends SOL and counts it (0.089458ms)
+✔ IPv6 addresses count per /64, so one connection cannot rotate through its prefix (0.231ms)
+✔ claims run one at a time and a full queue answers 503 instead of growing (0.14625ms)
+✔ hourly keeps the last reading of each hour inside the window (0.499291ms)
+✔ rolling index refuses to quote a thin window (0.092541ms)
+✔ rolling index cancels a daily cycle (0.457375ms)
+✔ cross-check refuses stale history and disagreeing sources (0.06225ms)
+✔ breaker holds a one-hour spike and drops it when the next hour does not confirm (0.054083ms)
+✔ breaker accepts a launch spike once the next hour confirms it (0.033833ms)
+✔ listing refuses free games that idle accounts could prop up (0.0435ms)
+✔ Steam returns a live count for Counter-Strike 2 (414.115167ms)
+✔ Steam's top-100 chart lists 100 games (554.824042ms)
+✔ store facts mark Counter-Strike 2 as free to play (661.768667ms)
+✔ SteamCharts history yields a full 24-hour index for Counter-Strike 2 (337.862458ms)
+✔ Steam's live count and the latest SteamCharts hour agree (278.869083ms)
+✔ Steam Community hub counts players in game for app 730, within 10% of Steam live (523.65625ms)
+✔ Steam Community hub counts players in game for app 570, within 10% of Steam live (1606.4935ms)
+✔ Steam Community hub counts players in game for app 252490, within 10% of Steam live (459.098375ms)
+✔ Steam Community hub counts players in game for app 431960, within 10% of Steam live (405.554958ms)
+✔ Steam Community hub counts players in game for app 2868840, within 10% of Steam live (1428.431958ms)
+✔ scan reads logrotate copies oldest first, then the live file (2.257916ms)
+✔ scan still reads the rotated copies while the live file is missing (0.639875ms)
+✔ recent reaches into yesterday when the live file was just truncated (0.893083ms)
+✔ fill price matches the program on the first local fill (CS2 long, 988,534.560452) (0.319792ms)
+✔ fill price matches the rule tests: crowded side pays more, premium capped (0.05425ms)
+✔ a long is valued as the rule test pays it: 129.537 USDC after +15% and four hours of funding (1.450542ms)
+✔ drift funding: a long pays while the target sits above the index (0.1145ms)
+✔ the liquidation price is where equity meets maintenance (0.236458ms)
+✔ pool value subtracts what open positions are winning (0.155083ms)
+✔ / serves the landing page as html (8.842042ms)
+✔ /app redirects to /app/, which serves the console (1.492792ms)
+✔ unknown files are 404 (0.402292ms)
+✔ path traversal out of the root is 403 (0.880209ms)
+✔ a sibling directory sharing the root prefix is not served (0.365875ms)
+✔ a malformed escape is a 400, and the server keeps serving (0.637ms)
+✔ /api/* is forwarded to the API with query, client address and status (7.566209ms)
+✔ /api/faucet POST goes to the faucet with its body; upstream status passes through (2.262708ms)
+✔ an unreachable upstream is a 502 (0.865708ms)
+✔ each keeper votes its own source, only for readings taken in that hour (0.762291ms)
+✔ the vote order rotates each hour, so every source is in the deciding pair two hours in three (1.351667ms)
+✔ the community hub count is parsed from the page, or null when the page shows none (0.278583ms)
+✔ a missing or zero reading is no vote (0.0855ms)
+✔ a keeper does not vote twice, nor for an hour the chain already closed (0.103958ms)
+✔ the audit compares the accepted count with the independent hourly record (0.159167ms)
+✔ a restart reseeds the audited hours from the log, newest hour per app (0.196166ms)
+✔ samples come back newest first, as the program reads them (0.4905ms)
+✔ the rebuilt index matches the quoted one when the samples are honest (0.852875ms)
+✔ a quoted index that does not follow from its samples is caught (0.057625ms)
+✔ below min samples the program quotes nothing, and so does the rebuild (0.0495ms)
+✔ only the last 24 hours count, with the oldest dropped (0.063792ms)
+✔ every stored hour is compared with SteamCharts for that hour (0.074458ms)
+ℹ tests 90
 ℹ suites 0
-ℹ pass 74
+ℹ pass 90
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 4713.854708
+ℹ duration_ms 6726.483042
 ```
 
 The console's unit tests (number formats, and how a program refusal is turned into a message):
@@ -263,25 +279,30 @@ The program's rules, run against the compiled program in a local Solana VM (need
 
 ```
 $ cargo test -p peak --test rules
-running 27 tests
-test a_keeper_cannot_vote_twice_or_be_a_stranger ... ok
-test a_position_the_pool_cannot_cover_is_refused ... ok
-test a_one_hour_spike_is_held_and_blocks_trading_until_the_next_hour_settles_it ... ok
+running 32 tests
 test a_sample_for_the_same_hour_or_a_future_hour_is_refused ... ok
-test a_long_is_paid_its_share_of_the_rise_in_players ... ok
+test a_keeper_cannot_vote_twice_or_be_a_stranger ... ok
 test a_lying_keeper_is_outvoted_by_the_median ... ok
-test an_order_fills_at_the_next_hours_price_not_the_one_the_trader_saw ... ok
+test a_position_the_pool_cannot_cover_is_refused ... ok
+test a_quorum_pauses_new_positions_around_a_steam_event ... ok
 test a_healthy_position_cannot_be_liquidated ... ok
-test an_lp_cannot_leave_ahead_of_a_loss_the_pool_already_carries ... ok
-test an_unfilled_order_can_be_cancelled_for_its_collateral ... ok
-test an_unfilled_order_cannot_be_liquidated ... ok
+test a_one_hour_spike_is_held_and_blocks_trading_until_the_next_hour_settles_it ... ok
+test a_pause_holds_back_fills_but_never_exits ... ok
+test a_pause_ends_on_its_hour_or_when_a_keeper_withdraws ... ok
+test a_long_is_paid_its_share_of_the_rise_in_players ... ok
 test a_short_is_paid_when_players_leave ... ok
+test an_order_fills_at_the_next_hours_price_not_the_one_the_trader_saw ... ok
+test an_unfilled_order_cannot_be_liquidated ... ok
+test an_unfilled_order_can_be_cancelled_for_its_collateral ... ok
+test an_lp_cannot_leave_ahead_of_a_loss_the_pool_already_carries ... ok
 test index_is_the_mean_of_accepted_hourly_samples_once_enough_exist ... ok
-test closing_also_waits_for_the_next_hour ... ok
 test every_listed_market_must_be_counted_when_pricing_lp_shares ... ok
+test closing_also_waits_for_the_next_hour ... ok
 test joining_the_crowded_side_costs_more_than_joining_first ... ok
 test one_keeper_alone_cannot_move_the_index ... ok
 test liquidity_backing_open_positions_cannot_be_withdrawn ... ok
+test one_keeper_alone_cannot_pause_a_market ... ok
+test only_keepers_pause_and_never_for_more_than_two_weeks ... ok
 test open_interest_is_capped_by_the_player_count ... ok
 test one_owner_can_hold_several_positions_in_one_market ... ok
 test liquidation_pays_the_liquidator_a_fee_and_returns_the_rest_to_the_trader ... ok
@@ -292,7 +313,7 @@ test riding_a_trend_anyone_can_see_earns_about_nothing ... ok
 test the_drift_target_ignores_the_daily_cycle ... ok
 test the_heavier_side_pays_funding_and_a_balanced_book_pays_none ... ok
 
-test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
 ```
 
 ### Check the keepers yourself
@@ -681,18 +702,20 @@ Solana · Anchor 1.2.2 · SPL Token · LiteSVM 0.15 for program tests · Node 20
 
 ```
 programs/peak/src/lib.rs        the on-chain program
-programs/peak/tests/rules.rs    27 rule tests against the compiled program
+programs/peak/tests/rules.rs    32 rule tests against the compiled program
 keeper/src/run.mjs              the keeper: three keys vote in rotated order, crank fills and settlements, liquidate
 keeper/src/sources.mjs          which source each keeper votes, the vote order, the SteamCharts audit
 keeper/src/steam.mjs            Steam Web API, Steam Community and SteamCharts readers
 keeper/src/index.mjs            index, cross-check, breaker, listing rule
+keeper/src/events.mjs           which Steam store events call for a pause, and until when
+keeper/src/verify.mjs           rebuilds an index from the chain's samples and audits each hour against SteamCharts
 keeper/src/math.mjs             the program's money math, ported line for line (fills, value, liquidation price, pool value)
 keeper/src/chain.mjs            PDAs, reads and instructions for the program
 keeper/src/api.mjs              read API: health, config, markets, pool, positions, history, log, audit
 keeper/src/faucet.mjs           test-USDC faucet with its own mint key and per-wallet, per-address and daily limits
 keeper/src/logfile.mjs          reads the keeper log and its rotated copies
 keeper/idl/peak.json            the program's interface
-keeper/test/                    74 tests: api 20, faucet 12, index 7, live 10, logfile 3, math 6, serve 9, sources 7
+keeper/test/                    90 tests: api 21, events 9, faucet 12, index 7, live 10, logfile 3, math 6, serve 9, sources 7, verify 6
 app/src/pages/                  console pages: markets, market, positions, pool, keepers
 app/src/lib/chain.ts            every write the console makes: build, simulate, sign, confirm
 app/src/lib/api.ts              read API client
@@ -703,6 +726,7 @@ experiments/measure.mjs         measures swings, index moves and listings on tod
 experiments/drift.mjs           replays real history to check whether chart readers beat the market
 scripts/setup.mjs               idempotent cluster setup: mint, config, markets, keepers, faucet, seed liquidity
 scripts/trade.mjs               trade from the command line
+scripts/verify.mjs              keyless check: every index rebuilt from the chain, every hour against SteamCharts (npm run verify)
 scripts/serve.mjs               serves web/ and forwards /api to the API and faucet (local and non-Vercel hosts)
 web/                            the public site: landing at /, built console at /app/
 web/vercel.json                 Vercel config: /api rewrite, /app redirect, cache headers
@@ -742,8 +766,9 @@ The keeper, API and faucet run under pm2; the API and faucet listen on 127.0.0.1
 
 | Suite | Runner | Tests |
 |---|---|---|
-| Program rules | `cargo test -p peak --test rules` | 27 |
-| Read API | `node --test keeper/test/api.test.mjs` | 20 |
+| Program rules | `cargo test -p peak --test rules` | 32 |
+| Read API | `node --test keeper/test/api.test.mjs` | 21 |
+| Event pause rule | `node --test keeper/test/events.test.mjs` | 9 |
 | Faucet | `node --test keeper/test/faucet.test.mjs` | 12 |
 | Index, cross-check, breaker, listing | `node --test keeper/test/index.test.mjs` | 7 |
 | Live Steam services | `node --test keeper/test/live.test.mjs` | 10 |
@@ -751,11 +776,12 @@ The keeper, API and faucet run under pm2; the API and faucet listen on 127.0.0.1
 | Money math port | `node --test keeper/test/math.test.mjs` | 6 |
 | Static server | `node --test keeper/test/serve.test.mjs` | 9 |
 | Keeper sources and audit | `node --test keeper/test/sources.test.mjs` | 7 |
+| Keyless verify | `node --test keeper/test/verify.test.mjs` | 6 |
 | Console formats | `cd app && node --test test/format.test.mjs` | 6 |
 | Console refusal messages | `cd app && node --test test/refusal.test.mjs` | 5 |
-| **Total** | | **112** |
+| **Total** | | **133** |
 
-`npm test` runs the 74 keeper-side tests, `cd app && npm test` the 11 console tests. The read API suite counts its eight HTTP route checks as subtests. CI runs all three groups on every push ([run 47915569444](https://github.com/subheeksh5599/peak/actions/runs/47915569444), all three jobs green), with the live Steam tests in their own step so a Steam outage does not hide the rest.
+`npm test` runs the 90 keeper-side tests, `cd app && npm test` the 11 console tests. The read API suite counts its eight HTTP route checks as subtests. CI runs all three groups on every push ([run 47915569444](https://github.com/subheeksh5599/peak/actions/runs/47915569444), all three jobs green), with the live Steam tests in their own step so a Steam outage does not hide the rest.
 
 ## Credits
 
