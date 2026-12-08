@@ -27,6 +27,7 @@ SOLANA_RPC_URL=$PEAK_RPC
 PEAK_KEEPER_KEYS=/etc/peak/keys/keeper0.json,/etc/peak/keys/keeper1.json,/etc/peak/keys/keeper2.json
 PEAK_TICK_SECS=$TICK
 PEAK_LOG_FILE=/var/log/peak/keeper.jsonl
+PEAK_EVENT_DISCOUNT_PCT=${PEAK_EVENT_DISCOUNT_PCT:-50}
 PEAK_API_PORT=$PEAK_API_PORT
 PEAK_API_CACHE_SECS=20
 PEAK_DEPLOY_FILE=/opt/peak/deploy/devnet.json

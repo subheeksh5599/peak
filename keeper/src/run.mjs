@@ -7,21 +7,27 @@
 //   3. simulates liquidation of every filled position and sends the ones the
 //      program accepts;
 //   4. once per closed hour, writes an audit line comparing the accepted
-//   count with SteamCharts' independent record for that hour.
+//   count with SteamCharts' independent record for that hour;
+//   5. reads the Steam store for every listed game and, on a free weekend,
+//      a deep discount or a switch to free-to-play, each keeper votes to
+//      pause new positions on that market until a day after it ends
+//      (events.mjs; the program needs a quorum, and never pauses exits).
 // Keepers vote in voteOrder(hour): rotated hourly, so each source is in the
 // deciding pair two hours in three (see sources.mjs).
 // Every action is one JSON line in PEAK_LOG_FILE (and stdout).
 //
 // Env: SOLANA_RPC_URL, PEAK_KEEPER_KEYS (three keypair paths, comma separated,
-// in keeper order), PEAK_TICK_SECS, PEAK_LOG_FILE.
+// in keeper order), PEAK_TICK_SECS, PEAK_LOG_FILE, PEAK_EVENT_DISCOUNT_PCT,
+// PEAK_DEPLOY_FILE (optional: which games were paid when listed).
 
 import fs from 'node:fs';
-import { currentPlayers, topChart, history, communityInGame } from './steam.mjs';
+import { currentPlayers, topChart, history, communityInGame, storeItems } from './steam.mjs';
+import { eventPause, needsPauseVote, pausedUntil } from './events.mjs';
 import { voteFor, voteOrder, needsVote, audit, auditedFromLog, SOURCES } from './sources.mjs';
 import { recent } from './logfile.mjs';
 import {
-  connect, loadKeypair, readConfig, readMarkets, readPositions, vote, fill, settle,
-  liquidateCall, statusName, clockHour,
+  connect, loadKeypair, readConfig, readMarkets, readPositions, readGuards, vote, fill, settle,
+  liquidateCall, statusName, clockHour, postEvent, initGuard,
 } from './chain.mjs';
 import { getOrCreateAssociatedTokenAccount } from '@solana/spl-token';
 
@@ -34,6 +40,13 @@ const RPC = need('SOLANA_RPC_URL');
 const KEEPERS = need('PEAK_KEEPER_KEYS').split(',').map((p) => loadKeypair(p.trim()));
 const TICK = Number(need('PEAK_TICK_SECS'));
 const LOG = need('PEAK_LOG_FILE');
+const MIN_DISCOUNT = Number(need('PEAK_EVENT_DISCOUNT_PCT'));
+// Games listed as paid: if one turns free-to-play its count jumps on a known date.
+const PAID_AT_LISTING = new Set(
+  process.env.PEAK_DEPLOY_FILE && fs.existsSync(process.env.PEAK_DEPLOY_FILE)
+    ? (JSON.parse(fs.readFileSync(process.env.PEAK_DEPLOY_FILE, 'utf8')).markets ?? []).filter((m) => m.free === false).map((m) => m.appId)
+    : [],
+);
 
 const { connection, program } = connect(RPC, KEEPERS[0]);
 const cranker = KEEPERS[0];
@@ -108,8 +121,52 @@ async function votePass(hour) {
   return markets;
 }
 
-async function crankPass(mint, liquidatorToken) {
+async function eventPass(hour, params) {
+  const markets = await readMarkets(program);
+  let guards = await readGuards(program);
+  for (const m of markets) {
+    if (guards.has(m.appId)) continue;
+    try {
+      const tx = await initGuard(program, cranker, m.appId);
+      log('guard-created', { appId: m.appId, tx });
+    } catch (e) {
+      log('guard-failed', { appId: m.appId, error: errText(e) });
+    }
+  }
+  guards = await readGuards(program);
+  let items;
+  try {
+    items = await storeItems(markets.map((m) => m.appId));
+  } catch (e) {
+    log('source-failed', { source: 'steam-store', error: errText(e) });
+    return;
+  }
+  for (const m of markets) {
+    const g = guards.get(m.appId);
+    if (!g) continue;
+    const pause = eventPause(items.get(m.appId), { nowHour: hour, minDiscountPct: MIN_DISCOUNT, paidAtListing: PAID_AT_LISTING.has(m.appId) });
+    for (let k = 0; k < KEEPERS.length; k++) {
+      if (!needsPauseVote(g, k, pause, hour)) continue;
+      try {
+        const tx = await postEvent(program, KEEPERS[k], m.appId, pause.untilHour);
+        log('event-vote', { appId: m.appId, keeper: k, untilHour: pause.untilHour, reason: pause.reason, tx });
+      } catch (e) {
+        log('event-vote-failed', { appId: m.appId, keeper: k, untilHour: pause.untilHour, error: errText(e) });
+      }
+    }
+  }
+  const after = await readGuards(program);
+  for (const m of markets) {
+    const until = after.get(m.appId) ? pausedUntil(after.get(m.appId).until, params.keeperCount, params.quorum) : 0;
+    if (until > hour && pausedUntil(guards.get(m.appId)?.until ?? [], params.keeperCount, params.quorum) <= hour) {
+      log('market-paused', { appId: m.appId, untilHour: until });
+    }
+  }
+}
+
+async function crankPass(mint, liquidatorToken, params, hour) {
   const markets = new Map((await readMarkets(program)).map((m) => [m.address.toBase58(), m]));
+  const guards = await readGuards(program);
   const positions = await readPositions(program);
   for (const p of positions) {
     const m = markets.get(p.market.toBase58());
@@ -118,7 +175,10 @@ async function crankPass(mint, liquidatorToken) {
     const ready = Number(m.lastHour) > Number(p.afterHour);
     try {
       if (status === 'pending' && ready) {
-        const tx = await fill(program, cranker, p);
+        const g = guards.get(m.appId);
+        // A paused market holds its orders: the owner may cancel; the fill waits for the pause to end.
+        if (g && pausedUntil(g.until, params.keeperCount, params.quorum) > hour) continue;
+        const tx = await fill(program, cranker, p, m.appId);
         log('filled', { appId: m.appId, owner: p.owner.toBase58(), id: Number(p.id), tx });
         continue;
       }
@@ -172,7 +232,8 @@ async function main() {
     }
     try {
       await votePass(hour);
-      await crankPass(mint, liq.address);
+      await eventPass(hour, config.params);
+      await crankPass(mint, liq.address, config.params, hour);
       log('pass', { hour });
     } catch (e) {
       log('pass-failed', { hour, error: errText(e) });
