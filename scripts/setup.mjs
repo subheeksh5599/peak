@@ -21,7 +21,7 @@ import fs from 'node:fs';
 import { LAMPORTS_PER_SOL, SystemProgram, Transaction, sendAndConfirmTransaction } from '@solana/web3.js';
 import { createMint, getOrCreateAssociatedTokenAccount, mintTo, getMint, setAuthority, AuthorityType, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import {
-  connect, loadKeypair, readConfig, readMarkets, configPda, vaultPda, lpMintPda, marketPda, BN, PublicKey,
+  connect, loadKeypair, readConfig, readMarkets, readGuards, initGuard, configPda, vaultPda, lpMintPda, marketPda, BN, PublicKey,
 } from '../keeper/src/chain.mjs';
 import { topChart, storeFacts } from '../keeper/src/steam.mjs';
 import { listable } from '../keeper/src/index.mjs';
@@ -124,6 +124,16 @@ if (listed.size < want) {
     out.markets.push({ appId: row.appId, name: facts.name, free: facts.isFree, playersAtListing: row.players, market: marketPda(row.appId).toBase58(), tx });
     step('listed', { appId: row.appId, name: facts.name, players: row.players, tx });
     save();
+  }
+}
+
+// 3b. every listed market gets its event guard (keepers vote pauses into it)
+{
+  const guards = await readGuards(program);
+  for (const m of await readMarkets(program)) {
+    if (guards.has(m.appId)) continue;
+    const tx = await initGuard(program, admin, m.appId);
+    step('guard', { appId: m.appId, tx });
   }
 }
 

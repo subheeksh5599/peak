@@ -15,7 +15,7 @@
 import { SystemProgram } from '@solana/web3.js';
 import { getOrCreateAssociatedTokenAccount, mintTo, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import {
-  connect, loadKeypair, readConfig, readMarkets, readPositions, configPda, vaultPda, lpMintPda, marketPda,
+  connect, loadKeypair, readConfig, readMarkets, readPositions, configPda, vaultPda, lpMintPda, marketPda, guardPda,
   positionPda, statusName, sideName, BN, PublicKey,
 } from '../keeper/src/chain.mjs';
 
@@ -63,7 +63,7 @@ switch (cmd) {
     const tx = await program.methods
       .openPosition(new BN(id), side === 'short' ? { short: {} } : { long: {} }, usdc(amount), new BN(Math.round(Number(lev) * 10_000)))
       .accountsPartial({
-        owner: signer.publicKey, config: configPda(), market, position: positionPda(market, signer.publicKey, id),
+        owner: signer.publicKey, config: configPda(), market, guard: guardPda(Number(appId)), position: positionPda(market, signer.publicKey, id),
         vault: vaultPda(), ownerToken: own.address, tokenProgram: TOKEN_PROGRAM_ID, systemProgram: SystemProgram.programId,
       })
       .rpc();
