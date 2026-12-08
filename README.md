@@ -84,7 +84,7 @@ The count is public, so a market on it has to stop people trading what they can 
 
 ## For judges: try it in 3 minutes
 
-Nothing to install beyond a Solana wallet (Phantom, Solflare or Backpack). Set the wallet to devnet.
+You need a Solana wallet (Phantom, Solflare or Backpack) set to devnet, and nothing else.
 
 | Open this | What you see |
 |---|---|
@@ -586,7 +586,7 @@ The console in `app/` is Vite, React 19 and Tailwind v4, built on shadcn primiti
 | Pool | pool value, share price, where the money is (vault, traders' collateral, reserve, free); Deposit and Withdraw at the marked-to-market share price |
 | Keepers | the three keepers, the quorum, every vote hour by hour with its transaction, and SteamCharts' number for the same hour |
 
-Wallets connect through Wallet Standard (Phantom, Solflare, Backpack and any other wallet that announces itself). Every write is built in `app/src/lib/chain.ts`, simulated against devnet, and only then handed to the wallet; a refusal shows the program's error name and code (`app/src/lib/refusal.ts`). The **Get test USDC** button calls the faucet. The interface went through two design passes (an anti-slop pass, then a quality floor with 0 lint failures).
+Wallets connect through Wallet Standard (Phantom, Solflare, Backpack and any other wallet that announces itself). Every write is built in `app/src/lib/chain.ts`, simulated against devnet, and only then handed to the wallet; a refusal shows the program's error name and code (`app/src/lib/refusal.ts`). The **Get test USDC** button calls the faucet. After the build the interface had two design reviews: an unslop pass (see [Credits](#credits)) and then a checklist pass that ended with 0 lint failures.
 
 ## Limitations
 
@@ -595,7 +595,7 @@ Wallets connect through Wallet Standard (Phantom, Solflare, Backpack and any oth
 - **The devnet index opens after 6 hours, not 24.** So the markets could trade the same day, devnet uses `min_samples` 6 (`deploy/params.devnet.json`); mainnet would use 24 (`deploy/params.mainnet.example.json`). Until 24 hours exist, the index is the mean of fewer hours and still carries part of the daily cycle. The drift target needs 27 hours of history; until then it equals the index.
 - **The liquidation bot has not fired on devnet yet.** It runs every pass, but no devnet position has fallen under maintenance so far.
 - **Some predictability is left.** After drift funding, the best chart-reading strategy on a month of data makes up to 0.33% before fees (under the 0.2% round-trip fee plus premium), and a contrarian who holds a full day against yesterday's trend makes up to 0.73%. The funding settings were fitted on one month of 15 games.
-- **A patient bot farm on a big free game** could still move the index over a full day. The listing threshold and the open-interest cap make that cost more than it can win, on the measured numbers; not impossible.
+- **A patient bot farm on a big free game** could still move the index over a full day. The listing threshold and the open-interest cap make that cost more than it can win on the measured numbers, but it can still be done.
 - **Skew funding owed to the pool is not counted in the LP share price**, which undervalues the pool slightly. That favours existing LPs over new ones, never the other way.
 - **The landing page reuses a third-party site's build**, including its Knapp and Diatype fonts. Their licence is not cleared; the landing would need its own build and fonts before any public launch.
 - **No audit.**
