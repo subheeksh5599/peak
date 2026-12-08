@@ -162,3 +162,23 @@ Money values are strings in base units (6 decimals) so nothing loses precision i
 - **Fixed amounts.** `POST /api/faucet {"wallet"}` mints 1,000 test USDC and, when the wallet holds less than 0.02 SOL, sends 0.02 SOL for fees.
 - **Limits.** One claim per wallet per 24 hours; 3 claims per address per UTC day (IPv6 counted per /64); 0.5 SOL a day in total, after which test USDC still flows but SOL does not. Claims run one at a time and the queue answers 503 once 20 are waiting. A claim is recorded as soon as the USDC is minted, and the state file is replaced whole, so restarts and crashes do not reset the limits.
 - **Proxy IP trust, and its tradeoff.** The faucet listens on 127.0.0.1 and trusts `X-Forwarded-For` only with `PEAK_TRUST_PROXY=1`, reading the last entry (the one the proxy appended). Behind Vercel every request comes from Vercel's egress addresses, so Caddy sets `X-Forwarded-For` from `X-Vercel-Forwarded-For` (which Vercel sets and overwrites) when present, and from the connecting address otherwise. The cost: someone who calls the backend hostname directly can set `X-Vercel-Forwarded-For` themselves and dodge the per-address limit. The per-wallet limit and the daily SOL cap still hold, and the tokens have no value. On mainnet there is no faucet.
+
+## 14. Hosting
+
+| Layer | What runs | Exposed |
+|---|---|---|
+| Vercel (`web/`, `web/vercel.json`) | the static landing at `/` and the built console at `/app/`; `/app` redirects to `/app/`; hashed assets cached for a year | public: https://peak-beta-jade.vercel.app |
+| Vercel rewrite | `/api/*` goes to the backend box, so the browser only ever talks to the Vercel origin | — |
+| Caddy on the box (`deploy/Caddyfile.peak`) | `/api/faucet` to 127.0.0.1:8792, every other `/api/*` to 127.0.0.1:8799, client address handling as in §13 | the backend hostname, HTTPS |
+| pm2 on the box (`deploy/keeper-vps.sh`) | `peak-keeper`, `peak-api` (127.0.0.1:8799), `peak-faucet` (127.0.0.1:8792) | nothing; API and faucet bind to `PEAK_BIND_HOST=127.0.0.1` |
+
+`scripts/serve.mjs` does the Vercel job for local runs and other hosts: it serves `web/`, refuses paths outside it (403, including sibling directories that share the prefix), answers a malformed escape with 400, and forwards `/api` and `/api/faucet` (`keeper/test/serve.test.mjs`). Deploy commands are in [deploy/README.md](../deploy/README.md).
+
+## 15. Console architecture
+
+`app/` is a Vite + React 19 single-page app with hash routes, served at `/app/`.
+
+- **Reads** come from the read API (§12), refreshed every 30 seconds; nothing in the console computes money values on its own.
+- **Writes** go straight from the browser to devnet. `app/src/lib/chain.ts` builds the program instruction with the program's IDL, **simulates** it (`simulateTransaction`, no signature needed), and only if the program accepts it hands the transaction to the wallet to sign and send, then waits for confirmation. A refusal shows the program's own error name and code and costs nothing (`app/src/lib/refusal.ts`, `app/test/refusal.test.mjs`). The backend never sees or relays a trade.
+- **Wallets** connect through Wallet Standard via `@solana/wallet-adapter-react` with no adapters listed: Phantom, Solflare, Backpack and any other wallet that registers itself show up.
+- **Tested end to end** by `app/e2e/wallet-flow.mjs`: headless Chrome loads the live console with an injected Wallet Standard wallet that holds no key; each signature request crosses to Node, which signs with a local keypair. The deposit, withdraw, orders and cancel in [EVIDENCE.md](EVIDENCE.md#trades-through-the-console-on-devnet-7-8-dec-2026) were sent that way.
