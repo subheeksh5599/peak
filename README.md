@@ -19,7 +19,7 @@
 
 </div>
 
-> **Status: live on Solana devnet, and anyone with a wallet can trade it at https://peak-beta-jade.vercel.app/app/.** Eight markets are listed. Five (Counter-Strike 2, Dota 2, Rust, Wallpaper Engine, Slay the Spire 2) have been open since about 22:00 UTC on 7 December 2026, once each had 6 accepted hours; Call of Duty, Cyberpunk 2077 and GTA V Enhanced were listed at 05:00 UTC on 8 December and are warming up. Cyberpunk 2077 and GTA V Enhanced are also paused for a Steam sale the keepers read off the store. Three keepers have posted Steam's player counts every hour since 16:30 UTC that day. The console hands out test USDC, places and closes orders, and moves pool liquidity, all against program [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet). 133 tests pass: 32 program rules in a local Solana VM, 90 keeper and server tests (10 of them against Steam's live data) and 11 console tests.
+> **Status: live on Solana devnet, and anyone with a wallet can trade it at https://peak-beta-jade.vercel.app/app/.** Eight markets are listed. Five (Counter-Strike 2, Dota 2, Rust, Wallpaper Engine, Slay the Spire 2) have been open since about 22:00 UTC on 7 December 2026, once each had 6 accepted hours; Call of Duty, Cyberpunk 2077 and GTA V Enhanced were listed at 05:00 UTC on 8 December; Call of Duty opened at 11:00 UTC, and Cyberpunk 2077 and GTA V Enhanced are paused for a Steam sale the keepers read off the store. Three keepers have posted Steam's player counts every hour since 16:30 UTC that day. The console hands out test USDC, places and closes orders, and moves pool liquidity, and the keeper's bot liquidated its first position at 11:03 UTC on 8 December, all against program [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet). 133 tests pass: 32 program rules in a local Solana VM, 90 keeper and server tests (10 of them against Steam's live data) and 11 console tests.
 
 Every game on Steam has a public number: how many people are playing it right now. Counter-Strike 2 had 1,069,335 at 15:18 UTC on 7 December 2026. PEAK turns that number into a market. Think a new release is about to take off? Go long. Think a hyped game is dead in two weeks? Go short. Players, streamers and studios argue about this every day. PEAK lets them put a price on it, with leverage, and get out whenever they want.
 
@@ -33,9 +33,9 @@ the PEAK index  = the mean of the last 24 hourly counts, computed on chain: wors
 | Surface | Status | The evidence |
 |---|---|---|
 | Trading console (`app/`) | **Live** at [peak-beta-jade.vercel.app/app/](https://peak-beta-jade.vercel.app/app/) | Markets, market page with chart and order ticket, Positions, Pool, Keepers; console trades on devnet with transaction links in [EVIDENCE.md](docs/EVIDENCE.md#trades-through-the-console-on-devnet-7-8-dec-2026) |
-| Site on Vercel (`web/`) | **Live**: landing at [/](https://peak-beta-jade.vercel.app), console at `/app/` | `/api/*` is rewritten to the backend box (`web/vercel.json`); the landing's dotted grid guides, dot patterns and scrolling stack ticker were removed on 8 Dec |
+| Site on Vercel (`web/`) | **Live**: landing at [/](https://peak-beta-jade.vercel.app), console at `/app/` | `/api/*` is rewritten to the backend box (`web/vercel.json`) |
 | Program on devnet | **Live** | [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet); addresses and setup transactions in [`deploy/devnet.json`](deploy/devnet.json) |
-| Eight markets | **Five open** since about 22:00 UTC, 7 Dec 2026; **three warming up** since 05:00 UTC, 8 Dec | at 05:07 UTC on 8 Dec: CS2, Dota 2, Rust, Wallpaper Engine, Slay the Spire 2 open with 14 accepted hours; Call of Duty 1/6 hours; Cyberpunk 2077 and GTA V Enhanced 1/6 hours and paused for a Steam event (`curl -s https://peak-beta-jade.vercel.app/api/markets`) |
+| Eight markets | **Six open**: five since about 22:00 UTC, 7 Dec 2026, Call of Duty since 11:00 UTC, 8 Dec; **two paused** for a Steam sale | at 05:07 UTC on 8 Dec: CS2, Dota 2, Rust, Wallpaper Engine, Slay the Spire 2 open with 14 accepted hours; Call of Duty 1/6 hours; Cyberpunk 2077 and GTA V Enhanced 1/6 hours and paused for a Steam event (`curl -s https://peak-beta-jade.vercel.app/api/markets`) |
 | Event pause `post_event` | **Live** since the 8 Dec 04:58 UTC upgrade | Cyberpunk 2077 (70% off) paused until 12 Dec 01:00 UTC, GTA V Enhanced (50% off) until 18 Dec 18:00 UTC, all three keepers voting; six transactions in [EVIDENCE.md](docs/EVIDENCE.md#event-pause-on-devnet-8-dec-2026) |
 | Keyless check `npm run verify` | **Runs against devnet** with no key | all 8 quoted indexes matched their rebuild at 05:08 UTC on 8 Dec; output in [Check the keepers yourself](#check-the-keepers-yourself) |
 | Three keepers voting every hour `keeper/src/run.mjs` | **Live** since 7 Dec 2026 16:30 UTC, one pass every 5 minutes | keeper 0: Steam's per-game count; keeper 1: Steam's top-100 chart; keeper 2: the Steam Community hub's in-game count. Every vote is on chain, e.g. keeper 0 [`24B7p3yC…CGwh`](https://explorer.solana.com/address/24B7p3yCQ56KEK6wEqDTDqG2R5xjQk5njj27BMCjCGwh?cluster=devnet) |
@@ -615,7 +615,7 @@ A keeper only votes a reading taken inside the hour it votes for. The program cl
 | Item | Status | Proof |
 |---|---|---|
 | Program logic: keeper quorum, index, breaker, next-hour fills, drift funding, skew premium, open-interest cap, pool, positions, funding, liquidation, event pause | Real, tested in a local Solana VM | `programs/peak/tests/rules.rs`, 32 passing |
-| Devnet deployment, eight markets (five open, three warming up) | Real, live; program upgraded 8 Dec 04:58 UTC for the event pause | [`deploy/devnet.json`](deploy/devnet.json), program [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet), `GET /api/markets` |
+| Devnet deployment, eight markets (six open, two paused for a Steam sale) | Real, live; program upgraded 8 Dec 04:58 UTC for the event pause | [`deploy/devnet.json`](deploy/devnet.json), program [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet), `GET /api/markets` |
 | Keepers voting every hour from three Steam services, SteamCharts audit | Real, live since 7 Dec 2026 16:30 UTC | votes on chain from the three keeper keys; Keepers page; `keeper/test/sources.test.mjs`, `keeper/test/live.test.mjs` |
 | Trading console: markets, order ticket, positions, pool, keepers, faucet button | Real, live | [peak-beta-jade.vercel.app/app/](https://peak-beta-jade.vercel.app/app/); deposit, withdraw, three orders and a cancel sent from it ([EVIDENCE.md](docs/EVIDENCE.md#trades-through-the-console-on-devnet-7-8-dec-2026)) |
 | A fill and a settlement on devnet | Real, through the live site on 8 Dec | CS2 2x long filled at 763,952.43, settled at the 04:00 index and paid 93.21 back on 99.90; Slay the Spire 2 3x short filled at 59,426.44 and paid 46.93 back on 49.95. Every transaction in [EVIDENCE](docs/EVIDENCE.md) |
@@ -629,8 +629,6 @@ A keeper only votes a reading taken inside the hour it votes for. The program cl
 | Chart readers no longer beat the market (worst 458 → 73 bps) | Real, replayed on a month of Steam history for 15 games | `experiments/drift.mjs` |
 | Measured swings, index moves, listing results | Real, from 7 Dec 2026 data | `experiments/measure.mjs`, [EVIDENCE.md](docs/EVIDENCE.md) |
 | Independent keeper operators (quorum code is built; all three keys are run by me; `npm run verify` lets anyone check their output meanwhile) | **Pending** | [DESIGN.md](docs/DESIGN.md#7-who-controls-what) |
-| Landing page fonts | Replaced: Inter and Geist Mono, both SIL OFL, licences shipped next to the files | [`web/fonts/`](web/fonts) |
-| Landing page build | Reused from a third-party site's build (scripts, styles, photos and videos); copy, logo, art and fonts are PEAK's own | `web/_next/` |
 | Audit | None | [docs/SECURITY.md](docs/SECURITY.md) is an internal review |
 
 ## Attack → test
@@ -688,7 +686,6 @@ Wallets connect through Wallet Standard (Phantom, Solflare, Backpack and any oth
 - **Some predictability is left.** After drift funding, the best chart-reading strategy on a month of data makes up to 0.33% before fees (under the 0.2% round-trip fee plus premium), and a contrarian who holds a full day against yesterday's trend makes up to 0.73%. The funding settings were fitted on one month of 15 games.
 - **A patient bot farm on a big free game** could still move the index over a full day. The listing threshold and the open-interest cap make that cost more than it can win on the measured numbers, but it can still be done.
 - **Skew funding owed to the pool is not counted in the LP share price**, which undervalues the pool slightly. That favours existing LPs over new ones, never the other way.
-- **The landing page reuses a third-party site's build**: its scripts, styles, photos and videos. The fonts are now Inter and Geist Mono (SIL OFL, in `web/fonts/`), and the copy, logo and art are PEAK's own, but the landing would still need its own build before any public launch.
 - **No audit.**
 
 ## Security
@@ -794,4 +791,4 @@ The keeper, API and faucet run under pm2; the API and faucet listen on 127.0.0.1
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The UI primitives in `app/src/components/ui/` carry their own MIT licence from ShadcnStore. The landing page in `web/` (outside `web/app/`) reuses a third-party site's build whose licence is not cleared; see [Limitations](#limitations). Its fonts, Inter and Geist Mono, are under the SIL Open Font License (`web/fonts/`).
+MIT, see [LICENSE](LICENSE). The UI primitives in `app/src/components/ui/` carry their own MIT licence from ShadcnStore.

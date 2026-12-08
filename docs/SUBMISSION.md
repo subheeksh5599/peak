@@ -14,7 +14,7 @@ Go long or short on how many people are playing a Steam game: perpetual futures 
 
 Every game on Steam shows a public number: how many people are playing it right now. PEAK turns that number into a market. You pick a game, put up test USDC, and go long if you think more people will play it or short if you think they will leave. There is no end date. You hold the position as long as you like, with up to 3x leverage, and close it when you want. A pool of liquidity providers takes the other side of every trade and earns the fees.
 
-It runs on Solana devnet today with eight games: Counter-Strike 2, Dota 2, Rust, Wallpaper Engine and Slay the Spire 2 are open, and Call of Duty, Cyberpunk 2077 and GTA V Enhanced were listed on 8 December and are warming up. Anyone with a Solana wallet can open the site, get test USDC from a button, and trade.
+It runs on Solana devnet today with eight games: Counter-Strike 2, Dota 2, Rust, Wallpaper Engine, Slay the Spire 2 and Call of Duty are open, and Cyberpunk 2077 and GTA V Enhanced are paused while Steam has them on sale. Anyone with a Solana wallet can open the site, get test USDC from a button, and trade.
 
 ## A user story
 
@@ -78,7 +78,7 @@ PEAK is a perpetual market on the count itself. "Perpetual" means the position h
 - Code: https://github.com/subheeksh5599/peak
 - Program on devnet: https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet
 
-On Solana devnet: eight markets, five open since about 22:00 UTC on 7 December 2026 and three listed on 8 December; three keepers voting every hour since 16:30 UTC that day; a faucet that gives each wallet 1,000 test USDC and 0.02 SOL for fees; a public API with market, pool, position and keeper data. A pool deposit, a withdrawal, orders, cancels, two fills and two settlements have gone through on devnet, each with an explorer link in docs/EVIDENCE.md. A wallet that is not ours has had two orders filled. The event pause fired on two markets on 8 December. Anyone can check the keepers with no key: `npm run verify` rebuilds every market's index from the chain and compares each hour with SteamCharts (all eight matched at 05:08 UTC on 8 December).
+On Solana devnet: eight markets, six open and two paused for a Steam sale; three keepers voting every hour since 16:30 UTC that day; a faucet that gives each wallet 1,000 test USDC and 0.02 SOL for fees; a public API with market, pool, position and keeper data. A pool deposit, a withdrawal, orders, cancels, two fills and two settlements have gone through on devnet, each with an explorer link in docs/EVIDENCE.md. A wallet that is not ours has had two orders filled. The event pause fired on two markets on 8 December. Anyone can check the keepers with no key: `npm run verify` rebuilds every market's index from the chain and compares each hour with SteamCharts (all eight matched at 05:08 UTC on 8 December).
 
 A liquidation has now fired on devnet: keeper 0 closed a 3x Dota 2 long at 11:03 UTC on 8 December after a larger short flipped the crowd (both wallets were ours, see [EVIDENCE](EVIDENCE.md#liquidation-on-devnet-8-dec-2026)). Not done yet: all three keeper keys are run by me, and the program has not been audited. A publisher knows its own sale dates before the store shows them, which the pause cannot catch, and all three keepers read the same store endpoint for events.
 
