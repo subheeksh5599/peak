@@ -1,5 +1,7 @@
 # PEAK: the pitch
 
+Live on Solana devnet: the console at https://peak-beta-jade.vercel.app/app/, the program at [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet), the code at https://github.com/subheeksh5599/peak. Five markets have been open since about 22:00 UTC on 7 December 2026.
+
 ## The problem
 
 A game's live player count is the number gaming watches most. It is public, it updates all day, and people already bet on it: prediction markets have listed questions like "Will Lost Ark be #1 for peak players on Steam on February 25?" ($41,805 traded). But those are one-off yes/no tickets. Someone has to list each one, it closes on a date, and you cannot hold a view for as long as you like, add leverage, or get out at a fair price halfway.
@@ -15,7 +17,7 @@ Nobody has built a market on the count itself. A GitHub search for six phrasings
 ## The mechanism
 
 1. **One market per Steam game**, listed by the admin after the listing rule passes: released, at least 50,000 players, and at least 500,000 if free to play (values from the measured run; each is a parameter).
-2. **The keeper reads Steam's count once an hour** and posts it only if it agrees with SteamCharts' latest hourly record of the same counter.
+2. **Three keepers read Steam's count every hour**, each through a different Steam service (the per-game API, the top-100 chart, the Steam Community hub), and vote it on chain. An hour counts once two votes agree within 10%; the median is the sample. SteamCharts' independent hourly record is compared with every accepted hour afterwards.
 3. **The program keeps the last 24 accepted hourly samples and quotes their mean.** The daily cycle cancels out; over 30 days the worst one-hour move of that mean was 2.64% to 9.21%.
 4. **A jump beyond the breaker is held for an hour.** The next hour confirms it (a launch) or drops it (a glitch, a bot burst). No trading while a sample is held, and none on a stale index.
 5. **Traders post USDC and go long or short with leverage.** An order fills at the first index posted after the hour it was placed in, never at the number on screen; closing works the same way.
