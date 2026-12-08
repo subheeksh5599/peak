@@ -49,6 +49,30 @@
       "playersAtListing": 81162,
       "market": "7hXWcWCu5UhT2QLz1sQ2ZygRfqhL8ntgjZWUQMTJwV3",
       "tx": "5XPEvgRQcwT1rmZMHk8LvRG8A3i2L7nbsa2QYWGAzQfUtedPiXKBpuuPHBhLnmzN6EDXwjEECgg3YKmRmqS87ec"
+    },
+    {
+      "appId": 1938090,
+      "name": "Call of Duty®",
+      "free": false,
+      "playersAtListing": 67384,
+      "market": "AuKMg6qQaEev2LYnaXq3XRBcXmH9tmzcCxo7CR3REXvL",
+      "tx": "4LgkMVpvVks9ijwmSGgFAnaqhvnHwcPa8qooeQ4Svu9zh8DPpNJhQf9fb6Uisnk1ThgNnqroiAgFomJe9rmvuHM9"
+    },
+    {
+      "appId": 1091500,
+      "name": "Cyberpunk 2077",
+      "free": false,
+      "playersAtListing": 52354,
+      "market": "Ehtk4PwDQ94PEZgwwxhUXCydv1o6GXoYZCMwYoGpsLs",
+      "tx": "4XmcAZQ27wy7cGmEzcSduS4BU9Z56RPAgi9bGszCLzhiwTmryXwTZLCRrPtpqNagErFeSaV3XUzbn2ybaCmjkQWc"
+    },
+    {
+      "appId": 3240220,
+      "name": "Grand Theft Auto V Enhanced",
+      "free": false,
+      "playersAtListing": 51351,
+      "market": "Bcbc8tr3SZhQyjTM4hWLyNgyiVuozTRpBewDNjuvgRZC",
+      "tx": "5NWYbqhLf1aorba2sjfF6Wne7tTdArg3biXXovEJPvYKYKRtpybsTxV4qQE868W6qQh1VPZ3VdnuEJPNa9pFRJ1e"
     }
   ],
   "seedLiquidity": {
