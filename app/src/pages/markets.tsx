@@ -15,6 +15,7 @@ function Status({ m, minSamples }: { m: Market; minSamples: number }) {
     );
   }
   if (m.held > 0) return <span className="text-sm text-loss">Paused: a jump is waiting for the next hour</span>;
+  if (m.pausedUntilHour) return <span className="text-sm text-loss">Paused for a Steam event{m.pauseReason ? ` (${m.pauseReason})` : ""} until {hourLabel(m.pausedUntilHour)}</span>;
   return <span className="text-sm">{m.tradable ? "Open" : "Stale"}</span>;
 }
 

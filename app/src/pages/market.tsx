@@ -104,7 +104,7 @@ function Ticket({ m, config }: { m: Market; config: Config }) {
   const problem = !connected
     ? "Connect a wallet to trade"
     : !m.tradable
-      ? m.index === 0 ? `Opens after ${p.minSamples - m.samples} more hours of counts` : m.held > 0 ? "Paused until the next hour confirms a jump" : "The index is stale"
+      ? m.index === 0 ? `Opens after ${p.minSamples - m.samples} more hours of counts` : m.held > 0 ? "Paused until the next hour confirms a jump" : m.pausedUntilHour ? `Paused for a Steam event${m.pauseReason ? ` (${m.pauseReason})` : ""} until ${hourLabel(m.pausedUntilHour)}; closing still works` : "The index is stale"
       : collateral <= 0
         ? "Enter an amount"
         : balance != null && BigInt(Math.round(collateral * USDC)) > balance
