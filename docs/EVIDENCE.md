@@ -58,7 +58,7 @@ GitHub repository search on 2026-12-07 for `steam player count prediction market
 
 ## Not yet confirmed
 
-- That an oracle network's HTTP job can read Steam's API on devnet. Day-one check 3 in [DESIGN.md](DESIGN.md#9-day-one-checks).
+- That an oracle network's HTTP job can read Steam's API on devnet. Not tried: the keepers read Steam directly ([DESIGN.md](DESIGN.md#10-keeper-sources)).
 
 ## First runs against the program (7 December 2026)
 
