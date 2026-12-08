@@ -650,6 +650,7 @@ docs/SECURITY.md                keys, powers, abuse paths, before-mainnet list
 docs/EVIDENCE.md                every figure with its source, devnet transactions
 docs/PITCH.md                   the full pitch
 docs/BUILD.md                   what shipped and what each step was accepted on
+docs/SUBMISSION.md              submission form answers, drawn from this README and EVIDENCE
 docs/screens/                   console captures
 ```
 
