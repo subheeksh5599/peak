@@ -68,6 +68,20 @@ test('marketOut: a held jump pauses trading', () => {
   assert.equal(o.held, 1_500_000);
 });
 
+test('marketOut: a quorum pause for a Steam event closes new positions, one keeper alone does not', () => {
+  const p = { ...P, keeperCount: 3, quorum: 2 };
+  const hour = Math.floor(NOW / 3600);
+  const paused = marketOut(market(), p, NOW, new Map(), { until: [hour + 30, hour + 40, 0] }, '60% discount');
+  assert.equal(paused.tradable, false);
+  assert.equal(paused.pausedUntilHour, hour + 30);
+  assert.equal(paused.status, 'paused for a Steam event (60% discount)');
+  const one = marketOut(market(), p, NOW, new Map(), { until: [hour + 30, 0, 0] }, null);
+  assert.equal(one.tradable, true);
+  assert.equal(one.pausedUntilHour, null);
+  const over = marketOut(market(), p, NOW, new Map(), { until: [hour, hour, 0] }, null);
+  assert.equal(over.tradable, true, 'a pause ends on its hour');
+});
+
 test('marketOut: open while the index is fresh, stale after maxStalenessSecs', () => {
   const open = marketOut(market({ indexTs: BigInt(NOW - 7200) }), P, NOW);
   assert.equal(open.status, 'open');

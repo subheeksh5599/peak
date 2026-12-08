@@ -18,7 +18,8 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import { Keypair, PublicKey } from '@solana/web3.js';
-import { connect, readMarkets, readConfig, readPositions, vaultPda, lpMintPda, statusName, sideName } from './chain.mjs';
+import { connect, readMarkets, readConfig, readPositions, readGuards, vaultPda, lpMintPda, statusName, sideName } from './chain.mjs';
+import { pausedUntil } from './events.mjs';
 import { mark, accrue, health, poolValue, big, skew } from './math.mjs';
 
 const need = (k) => {
@@ -43,9 +44,11 @@ export function paramsOut(p) {
   return out;
 }
 
-export function marketOut(m, p, now, listing = new Map()) {
+export function marketOut(m, p, now, listing = new Map(), guard = null, eventReason = null) {
   const live = accrue(m, p, now);
-  const tradable = big(m.index) > 0n && big(m.held) === 0n && now - Number(m.indexTs) <= Number(p.maxStalenessSecs);
+  const pauseUntil = guard ? pausedUntil(guard.until, p.keeperCount, p.quorum) : 0;
+  const eventPaused = pauseUntil > Math.floor(now / 3600);
+  const tradable = big(m.index) > 0n && big(m.held) === 0n && now - Number(m.indexTs) <= Number(p.maxStalenessSecs) && !eventPaused;
   const l = listing.get(m.appId);
   return {
     appId: m.appId,
@@ -67,7 +70,9 @@ export function marketOut(m, p, now, listing = new Map()) {
     oiCap: s(big(m.index) * big(p.oiPerPlayer)),
     cumDrift: s(live.cumDrift),
     tradable,
-    status: big(m.index) === 0n ? `warming up: ${m.count}/${p.minSamples} hours` : big(m.held) > 0n ? 'paused: a jump is waiting for the next hour' : tradable ? 'open' : 'stale',
+    pausedUntilHour: eventPaused ? pauseUntil : null,
+    pauseReason: eventPaused ? eventReason : null,
+    status: eventPaused ? `paused for a Steam event${eventReason ? ` (${eventReason})` : ''}` : big(m.index) === 0n ? `warming up: ${m.count}/${p.minSamples} hours` : big(m.held) > 0n ? 'paused: a jump is waiting for the next hour' : tradable ? 'open' : 'stale',
   };
 }
 
@@ -96,9 +101,12 @@ export function createApi({ log: LOG, cacheMs: CACHE_MS, tickSecs: TICK_SECS, li
 
   async function state() {
     return memo('state', async () => {
-      const [config, markets, now] = await Promise.all([readConfig(program), readMarkets(program), chainNow()]);
+      const [config, markets, now, guards] = await Promise.all([
+        readConfig(program), readMarkets(program), chainNow(),
+        program.account.guard ? readGuards(program) : new Map(),
+      ]);
       if (!config) throw new Error('PEAK is not initialised on this cluster');
-      return { config, markets, now };
+      return { config, markets, now, guards };
     });
   }
 
@@ -127,8 +135,10 @@ export function createApi({ log: LOG, cacheMs: CACHE_MS, tickSecs: TICK_SECS, li
       };
     },
     async '/api/markets'() {
-      const { config, markets, now } = await state();
-      return { chainTime: now, markets: markets.map((m) => marketOut(m, config.params, now, listing)) };
+      const { config, markets, now, guards } = await state();
+      const votes = tail(LOG, 2000).filter((l) => l.event === 'event-vote');
+      const reason = (appId) => votes.findLast((l) => l.appId === appId)?.reason ?? null;
+      return { chainTime: now, markets: markets.map((m) => marketOut(m, config.params, now, listing, guards.get(m.appId), reason(m.appId))) };
     },
     async '/api/pool'() {
       const { config, markets } = await state();
