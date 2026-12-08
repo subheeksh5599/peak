@@ -146,3 +146,30 @@ Read at 05:07 UTC (`curl -s https://peak-beta-jade.vercel.app/api/markets`):
 | Call of Duty | 1938090 | 1 | 65,333 | none yet | warming up: 1/6 hours |
 | Cyberpunk 2077 | 1091500 | 1 | 51,641 | none yet | paused for a Steam event (70% discount) |
 | Grand Theft Auto V Enhanced | 3240220 | 1 | 51,429 | none yet | paused for a Steam event (50% discount) |
+
+## Event pause on devnet (8 Dec 2026)
+
+The program upgrade that adds the per-market guard (`init_guard`, `post_event`, and the guard check on `open_position` and `fill_position`) landed on devnet at 04:58:52 UTC: [`2wURQEvP…EgKxEbYhU`](https://explorer.solana.com/tx/2wURQEvPbEGGnZVr3cvuLq7E2MyVBBt3ujqD8YSCPrwtTsvnQGijcKGoejvXoSyM27oGmg8Ko3m1Pw4HgKxEbYhU?cluster=devnet).
+
+At 05:05 UTC the keeper's store read (`IStoreBrowseService/GetItems`) showed Cyberpunk 2077 at 70% off and Grand Theft Auto V Enhanced at 50% off. Devnet pauses on a discount of 50% or more (`PEAK_EVENT_DISCOUNT_PCT=50`). All three keeper keys voted, and both markets now read "paused for a Steam event". Each transaction below has `err: null` and logs `Instruction: PostEvent` when re-read with `getTransaction`.
+
+| Market | Keeper | Paused until | Transaction |
+|---|---|---|---|
+| Cyberpunk 2077 | 0 | hour 499177 (12 Dec 01:00 UTC) | [`35D1koi5…FMSUHpMtu`](https://explorer.solana.com/tx/35D1koi575BjTSzZhhqcSEfsgCqWaJRQJT88qa7Ht2UQWJ5XvqMuYGhrWApgHbQTwoNzULiRQ3uBoXsFMSUHpMtu?cluster=devnet) |
+| Cyberpunk 2077 | 1 | hour 499177 | [`LkJJjt41…RhK6P5Y`](https://explorer.solana.com/tx/LkJJjt41FAvjaqhf7DdsQfNECd1FxYXNbVHPpFyDtkfJBqSHwEDec7eL7hco6exAcYk2Y2QVNPx7xQsRRhK6P5Y?cluster=devnet) |
+| Cyberpunk 2077 | 2 | hour 499177 | [`3eimWnHQ…uyfAC1t`](https://explorer.solana.com/tx/3eimWnHQBwN2Eb9jTYgBK9Y894rWd9bBxfhpnBJL379XP1buU73LF46hSwFBuD8DGCSErmDt9kDtPHEiNuyfAC1t?cluster=devnet) |
+| GTA V Enhanced | 0 | hour 499338 (18 Dec 18:00 UTC) | [`4KyTHCxg…edT91hd3`](https://explorer.solana.com/tx/4KyTHCxgapGfVorZRbyM9EdMZseteo946cpi6ASqjEf22ZZPuwgi38irBXSFyLKf9rhBSsxJS97gtbY5edT91hd3?cluster=devnet) |
+| GTA V Enhanced | 1 | hour 499338 | [`2VXhdXaE…L9N8dioc`](https://explorer.solana.com/tx/2VXhdXaEZQUSip2d8JxrJEQrmtXQjiN6YNjfCBL7nUSVcgsnp3EcUULmTjMXNX2P5UVkaVnkay4PCkbkL9N8dioc?cluster=devnet) |
+| GTA V Enhanced | 2 | hour 499338 | [`omiMfH2e…6n5xaTuk1`](https://explorer.solana.com/tx/omiMfH2eC1WiAFaKaJiWKgGpXoEVayQDa88pwAwWQ8DkVoXBhcUzTqLZ98BqsuuXn2FC72XNddi8TZ6n5xaTuk1?cluster=devnet) |
+
+The pause runs to a day after each discount ends, as Steam's store reports the end date. The API reports it as `pausedUntilHour` and `pauseReason` on each market.
+
+The upgrade did not break the normal path. After it, the console placed and then cancelled an order on Rust (10 test USDC at 1x), with the guard account passed on open:
+
+| Time (UTC) | Action | Program instruction | Transaction |
+|---|---|---|---|
+| 8 Dec 05:01:54 | Rust: long, 10 test USDC at 1x | `OpenPosition` | [`3yoWzbir…Q94XHcHpc`](https://explorer.solana.com/tx/3yoWzbir9CpFTPwxGux9yVuyxYftZ8Cg3GomUqzk3NShwxwkbFkzCQc36d6uDdvMJZSrrdr9EKdLXJqQ94XHcHpc?cluster=devnet) |
+| 8 Dec 05:02:42 | Rust order cancelled | `CancelOrder` | [`4g4d4NGU…HSVyvsEfy4sA`](https://explorer.solana.com/tx/4g4d4NGU9TSC5PvoNJx8sGSG1S5b6NGrfj1ujqiAurZG17yUdwbnRrUn3HMhedS3nZpgo6r2o2H5HSVyvsEfy4sA?cluster=devnet) |
+| 8 Dec 05:05:25 | Keeper fills a Counter-Strike 2 order owned by `EygDkCJC7q5xGQEuSEqeSre4v8pTAapNV3TEi6ZRcpTM` | `FillPosition` | [`4jDL5xhG…o9otn4it7`](https://explorer.solana.com/tx/4jDL5xhGHpcus1nVh31tKGDYY1WCHZQo4ZRwoCEFQ1YXM4pbMPDhQg878aR9pQKVTspYEETXW6EkZJYo9otn4it7?cluster=devnet) |
+
+`EygDkCJC…TpM` is not one of my keys (the position account `5DbCDFTf…WWKG3Xc` stores it as owner). That is its second filled order on devnet, after the one in the 03:00 pass above, so people outside the project are trading the devnet markets.
