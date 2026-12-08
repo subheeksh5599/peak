@@ -404,10 +404,11 @@ The audience is big, and people already pay to bet on public questions. Each fig
 
 An illustration, not a forecast: Counter-Strike 2 alone had 984,950 people playing when it was listed on devnet. If 1 in 1,000 of the 13.7 million people in a Steam game at the March record put $20 behind a view, that would be about 13,700 traders and $275,000 of collateral. On devnet, a market's open interest is capped at 1 test USDC per player in its index, which put Counter-Strike 2's cap at 719,838 at 05:07 UTC on 8 December.
 
-Two things make the number hard to trade honestly, and both are measured, not guessed:
+Three things make the number hard to trade honestly:
 
 1. **It swings every day.** Counter-Strike 2's spot count moved 162.6% between its quietest and busiest hour on 7 December; PUBG's moved 800.7%. A market on the raw count pays whoever trades the clock.
 2. **It can be farmed.** Free idle games whose rewards sell on the Steam market have sat in Steam's top 10 on bots: about half of one game's count, by its own developer's account, and about two-thirds of another's ([sources](docs/EVIDENCE.md#bots-on-the-chart)).
+3. **Some jumps are on the calendar.** A free weekend, a deep sale or a paid game going free-to-play brings players in on a date the Steam store shows in advance. The 24-hour average only catches up over the next day, so whoever trades first takes that move from the pool.
 
 ## What I built
 
@@ -422,6 +423,7 @@ Two things make the number hard to trade honestly, and both are measured, not gu
 - **A pool that can always pay, priced honestly.** Profit on any position is capped at its size, and the pool keeps that much free for every open position. LP shares are priced with every open position marked to market, and every listed market must be passed in, so nobody can leave ahead of a loss the pool already carries or join just after a gain.
 - **Funding that pays for imbalance.** The heavier side pays the pool, per second, in proportion to how lopsided the book is.
 - **Liquidation that gives the rest back.** Anyone can close a position under maintenance margin. The caller gets a fee (1% of size on devnet) and the trader gets back whatever equity is left.
+- **A pause around Steam events everyone can see coming.** Each market has a guard account with one vote per keeper. Every pass, the keeper reads Steam's store (`IStoreBrowseService/GetItems`) and votes `post_event(until_hour)` on a free weekend, a discount of at least `PEAK_EVENT_DISCOUNT_PCT` (50% on devnet) or a paid game going free-to-play, until a day after the event ends (14 days for the free-to-play switch, the most the program accepts). New positions and fills are refused with `EventPause` while 2 of 3 votes are in the future. Closes, settlements, liquidations and cancels never pause. On 8 December it paused Cyberpunk 2077 (70% off) and GTA V Enhanced (50% off).
 - **A console a stranger can use.** Markets, an order ticket that shows the fill hour and liquidation price before you sign, positions with mark and profit, the pool, and every keeper vote. A faucet hands out test USDC from the page. Every write is simulated first, so a refusal shows the program's own error and costs nothing.
 
 ## Architecture
@@ -447,11 +449,13 @@ flowchart TB
     S1["Steam Web API<br/>per-game count, top-100 chart"]
     S2["Steam Community hub<br/>in-game count"]
     S3["SteamCharts<br/>hourly record, audit only"]
+    S4["Steam store<br/>discounts, free weekends"]
   end
   subgraph Chain["programs/peak on Solana devnet"]
     direction LR
     P1["post_sample<br/>quorum, breaker, index, drift target"]
     P2["open / fill / close / settle / cancel / liquidate"]
+    P4["post_event<br/>guard: pause new positions"]
     P3["deposit / withdraw<br/>LP pool"]
   end
   C1 -->|"page and /api"| V1
@@ -462,6 +466,8 @@ flowchart TB
   S1 --> K1
   S2 --> K1
   S3 -->|"after the hour"| K1
+  S4 -->|"every pass"| K1
+  K1 -->|"pause vote on a store event"| P4
   K1 -->|"one signed vote per keeper per hour"| P1
   A1 -->|"reads accounts"| Chain
 ```
@@ -472,10 +478,12 @@ Trades never pass through the backend. The console builds each instruction, simu
 |---|---|---|
 | `init_config` | admin, once | sets the collateral mint, up to five keeper keys and the quorum, and every risk parameter |
 | `list_market` | admin | opens a market for one Steam app ID |
+| `init_guard` | anyone | creates a market's guard account (seeds `guard`, app id), which holds one pause vote per keeper |
+| `post_event` | keeper | votes to pause new positions on one market until an hour, at most 14 days ahead; 0 withdraws; the pause holds while `quorum` votes are in the future |
 | `post_sample` | keeper | votes one hour's count; once a quorum agrees, the program applies the breaker and recomputes the index and drift target |
 | `deposit_liquidity` / `withdraw_liquidity` | anyone | LP tokens in and out at the pool's marked-to-market value; withdrawals only from free liquidity |
-| `open_position` | trader | places an order (several per market allowed, by id), long or short, 1x up to `max_leverage_bps` (3x on devnet); locks collateral and the pool's reserve; no price yet |
-| `fill_position` | anyone | fills a pending order at the first index after its hour, plus the skew premium |
+| `open_position` | trader | places an order (several per market allowed, by id), long or short, 1x up to `max_leverage_bps` (3x on devnet); locks collateral and the pool's reserve; no price yet; refused during an event pause |
+| `fill_position` | anyone | fills a pending order at the first index after its hour, plus the skew premium; waits during an event pause |
 | `cancel_order` | trader | withdraws an unfilled order; collateral back, open fee kept |
 | `close_position` | trader | asks out of a filled position |
 | `settle_position` | anyone | pays the owner at the first index after the close request, net of the premium |
@@ -525,6 +533,10 @@ Taken from `a_long_is_paid_its_share_of_the_rise_in_players`:
 | One trader can hold several positions in one market | `open_position` (`id`) | `one_owner_can_hold_several_positions_in_one_market` |
 | Liquidation only below maintenance; the trader keeps the rest | `liquidate` | `a_healthy_position_cannot_be_liquidated`, `liquidation_pays_the_liquidator_a_fee_and_returns_the_rest_to_the_trader` |
 | Funding is zero when balanced and charged to the heavier side | `Market::accrue_funding` | `the_heavier_side_pays_funding_and_a_balanced_book_pays_none` |
+| No new position or fill while a keeper quorum votes a Steam event; one keeper cannot pause | `post_event`, `paused_until`, `Guard::require_open` | `one_keeper_alone_cannot_pause_a_market`, `a_quorum_pauses_new_positions_around_a_steam_event` |
+| A pause never blocks an exit, and it ends on its hour or when a keeper withdraws | `close_position`, `settle_position`, `liquidate`, `cancel_order` do not read the guard | `a_pause_holds_back_fills_but_never_exits`, `a_pause_ends_on_its_hour_or_when_a_keeper_withdraws` |
+| Only keepers pause, never more than two weeks ahead | `post_event` (`NotKeeper`, `BadPause`) | `only_keepers_pause_and_never_for_more_than_two_weeks` |
+| Which store events call for a pause, and an ended sale never cuts its own tail short | `keeper/src/events.mjs` | `a deep discount pauses until a day after it ends`, `a keeper only raises its own vote, so an ended sale never cuts its tail short` |
 | The daily cycle cancels out | `rollingIndex` (keeper) and the on-chain mean | `rolling index cancels a daily cycle` |
 | What the console shows matches what the program will pay | `keeper/src/math.mjs`, a line-for-line port of the program's money math | `fill price matches the program on the first local fill (CS2 long, 988,534.560452)`, `the liquidation price is where equity meets maintenance` |
 
@@ -553,6 +565,7 @@ A keeper only votes a reading taken inside the hour it votes for. The program cl
 - **The third source was voting too late to count.** Keeper 2 first voted SteamCharts' hourly point, which is usually about 70 minutes old, so it almost never had a reading inside the hour and two Steam services carried every vote. It now reads the Steam Community hub's in-game count, and SteamCharts moved to the audit it is good at. The community site answered 429 from the server, so the keeper asks it only when keeper 2 can still vote, and retries once.
 - **The hour closes on the second vote, so order matters.** Whoever votes first decides which two sources carry the hour. The vote order rotates hourly, and the remaining keeper stands down once the chain shows the hour closed. By 02:39 UTC on 8 December the devnet log held 55 accepted hours and exactly 110 votes.
 - **The faucet saw Vercel, not the user.** Behind Vercel, every claim arrived from Vercel's egress addresses, so everyone would have shared the same three claims a day per egress address. Caddy now passes `X-Vercel-Forwarded-For` (which Vercel sets and overwrites) as the client address, and the faucet reads the last `X-Forwarded-For` entry, the one the proxy appended.
+- **A sale is a jump you can see coming.** The skew premium makes a crowd pay more, but on a 70%-off weekend the whole crowd is right and the pool still pays the first in. So the keepers read the store and vote a pause, and the program counts the quorum-th largest vote so one keeper cannot pause a market alone. The tempting rule is to withdraw the vote when the sale disappears from the store, but that would end the pause while the sale's hours are still inside the 24-hour average. So a keeper only ever raises its own vote, and the old one runs out on its hour.
 - **A restart repeated the audit.** The keeper kept its audited hours in memory, so every restart wrote the last hour's audit line again. It now seeds them from the log, and the log rotates daily with 14 days kept, which the API reads back.
 
 ## What's real vs pending — the honesty table
@@ -588,6 +601,8 @@ A keeper only votes a reading taken inside the hour it votes for. The program cl
 | Riding a rise the chart already shows | `riding_a_trend_anyone_can_see_earns_about_nothing` |
 | Faking players to move a big position | `open_interest_is_capped_by_the_player_count` |
 | Everyone piling in before a known sale or patch | `joining_the_crowded_side_costs_more_than_joining_first` |
+| Trading a known free weekend or sale | `one_keeper_alone_cannot_pause_a_market`, `a_quorum_pauses_new_positions_around_a_steam_event`, `a_pause_holds_back_fills_but_never_exits`, `a_pause_ends_on_its_hour_or_when_a_keeper_withdraws`, `only_keepers_pause_and_never_for_more_than_two_weeks`; live on devnet: Cyberpunk 2077 (70% off) and GTA V Enhanced (50% off) paused on 8 Dec ([EVIDENCE](docs/EVIDENCE.md#event-pause-on-devnet-8-dec-2026)) |
+| A rogue keeper pausing a market on its own | `one_keeper_alone_cannot_pause_a_market` |
 | Opening a position the pool could not pay | `a_position_the_pool_cannot_cover_is_refused` |
 | An LP running before a big win is paid | `liquidity_backing_open_positions_cannot_be_withdrawn`, `an_lp_cannot_leave_ahead_of_a_loss_the_pool_already_carries` |
 | Liquidating someone who is still healthy | `a_healthy_position_cannot_be_liquidated` |
