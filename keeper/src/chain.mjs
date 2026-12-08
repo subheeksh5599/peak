@@ -32,6 +32,7 @@ export const configPda = () => pda(Buffer.from('config'));
 export const vaultPda = () => pda(Buffer.from('vault'));
 export const lpMintPda = () => pda(Buffer.from('lp'));
 export const marketPda = (appId) => pda(Buffer.from('market'), u32(appId));
+export const guardPda = (appId) => pda(Buffer.from('guard'), u32(appId));
 export const positionPda = (market, owner, id) => pda(Buffer.from('position'), market.toBuffer(), owner.toBuffer(), u64(id));
 
 export const HOUR_SECS = 3600;
@@ -64,10 +65,34 @@ export async function vote(program, keeper, appId, hour, players) {
     .rpc();
 }
 
-export async function fill(program, cranker, position) {
+/** Every market's event guard, keyed by app id. */
+export async function readGuards(program) {
+  const all = await program.account.guard.all();
+  return new Map(all.map((a) => [a.account.appId, { address: a.publicKey, ...a.account }]));
+}
+
+/** Creates a listed market's event guard (anyone may pay for it). */
+export async function initGuard(program, payer, appId) {
+  return program.methods
+    .initGuard()
+    .accountsPartial({ payer: payer.publicKey, market: marketPda(appId), guard: guardPda(appId) })
+    .signers([payer])
+    .rpc();
+}
+
+/** One keeper's vote to pause new positions on a market until a clock hour (0 withdraws). */
+export async function postEvent(program, keeper, appId, untilHour) {
+  return program.methods
+    .postEvent(new BN(untilHour))
+    .accountsPartial({ keeper: keeper.publicKey, config: configPda(), guard: guardPda(appId) })
+    .signers([keeper])
+    .rpc();
+}
+
+export async function fill(program, cranker, position, appId) {
   return program.methods
     .fillPosition()
-    .accountsPartial({ cranker: cranker.publicKey, config: configPda(), market: position.market, position: position.address })
+    .accountsPartial({ cranker: cranker.publicKey, config: configPda(), market: position.market, guard: guardPda(appId), position: position.address })
     .signers([cranker])
     .rpc();
 }
