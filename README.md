@@ -384,43 +384,61 @@ Two things make the number hard to trade honestly, and both are measured, not gu
 ## What I built
 
 - **An index that cannot be traded on the clock.** The program keeps the last 24 accepted hourly samples and quotes their mean. Over the last 30 days, the worst one-hour move of that mean was 2.64% to 9.21% across the listed games.
-- **A breaker for sudden jumps.** A sample more than `max_jump_bps` from the last accepted one (30% in the tests) is held. The next hour either confirms it (a real launch) or drops it (a glitch or a burst of bots). Trading is refused while a sample is held.
+- **A breaker for sudden jumps.** A sample more than `max_jump_bps` from the last accepted one (30% on devnet) is held. The next hour either confirms it (a real launch) or drops it (a glitch or a burst of bots). Trading is refused while a sample is held.
 - **No fills at the number you can see.** Opening and closing are two steps: you place the order, and it fills at the first index posted after that hour (anyone can crank the fill). Nobody can buy just before an hourly sample they already know is coming.
 - **Drift funding for a trend anyone can see.** Each market keeps a target: the 24-hour mean scaled by the last 3 hours against the same 3 hours a day earlier (capped at ±20%). While the target is above the index, longs pay shorts `(target − index) / index` spread over 24 hours; below, shorts pay longs. In `riding_a_trend_anyone_can_see_earns_about_nothing` the index rises from 101,666 to 104,166 while a long is open: a long on the plain mean would have made 2.457 USDC, and with drift funding it made −0.041 USDC, which the short received.
-- **Three keepers, two must agree.** An hour counts only when a quorum of keeper keys post values within 5% of their median, and the median is what counts. One lying or broken keeper cannot move the index.
-- **Open interest capped by the audience.** A market allows `oi_per_player` of open interest per player in the index (1 USDC in the tests). Faking enough players to move a capped market costs more than the market can pay out.
+- **Three keepers, two must agree.** An hour counts only when a quorum of keeper keys post values within a set tolerance of their median (2 of 3 within 10% on devnet), and the median is what counts. One lying or broken keeper cannot move the index. Each keeper reads a different Steam service, and the order they vote in rotates every hour.
+- **Open interest capped by the audience.** A market allows `oi_per_player` of open interest per player in the index (1 test USDC on devnet). Faking enough players to move a capped market costs more than the market can pay out.
 - **A price that carries expectations.** Each fill pays the index plus a premium equal to the average long-minus-short open interest during the trade divided by `skew_scale`, capped at `max_premium_bps`. The second long into a crowded book pays more than the first; a short into it sells high. In the test, the first long fills at +4.995% and the second at +14.985%.
 - **A listing rule against idle farms.** Free games need far more players than paid ones before they can list (500,000 against 50,000 in the measured run): a fake account on a paid game costs a copy. On the 7 December chart it refused all three idle games in the top 25.
 - **A pool that can always pay, priced honestly.** Profit on any position is capped at its size, and the pool keeps that much free for every open position. LP shares are priced with every open position marked to market, and every listed market must be passed in, so nobody can leave ahead of a loss the pool already carries or join just after a gain.
 - **Funding that pays for imbalance.** The heavier side pays the pool, per second, in proportion to how lopsided the book is.
-- **Liquidation that gives the rest back.** Anyone can close a position under maintenance margin. The caller gets a fee (1% of size in the tests) and the trader gets back whatever equity is left.
+- **Liquidation that gives the rest back.** Anyone can close a position under maintenance margin. The caller gets a fee (1% of size on devnet) and the trader gets back whatever equity is left.
+- **A console a stranger can use.** Markets, an order ticket that shows the fill hour and liquidation price before you sign, positions with mark and profit, the pool, and every keeper vote. A faucet hands out test USDC from the page. Every write is simulated first, so a refusal shows the program's own error and costs nothing.
 
 ## Architecture
 
 ```mermaid
 flowchart TB
+  subgraph Browser["Browser"]
+    direction LR
+    C1["app/ console<br/>React 19, Wallet Standard wallets"]
+  end
+  subgraph Edge["Vercel (web/)"]
+    direction LR
+    V1["landing at /, console at /app/<br/>/api/* rewritten to the backend"]
+  end
+  subgraph Box["Backend box (Caddy in front)"]
+    direction LR
+    A1["keeper/src/api.mjs<br/>read API, 127.0.0.1:8799"]
+    F1["keeper/src/faucet.mjs<br/>test USDC, 127.0.0.1:8792"]
+    K1["keeper/src/run.mjs<br/>3 keeper keys: vote, crank, liquidate"]
+  end
   subgraph Sources["Public data"]
     direction LR
-    S1["Steam Web API<br/>live count, top-100 chart, store facts"]
-    S2["SteamCharts<br/>hourly history"]
+    S1["Steam Web API<br/>per-game count, top-100 chart"]
+    S2["Steam Community hub<br/>in-game count"]
+    S3["SteamCharts<br/>hourly record, audit only"]
   end
-  subgraph Keeper["keeper/ (Node)"]
+  subgraph Chain["programs/peak on Solana devnet"]
     direction LR
-    K1["steam.mjs<br/>reads both sources"]
-    K2["index.mjs<br/>cross-check, breaker, listing rule"]
+    P1["post_sample<br/>quorum, breaker, index, drift target"]
+    P2["open / fill / close / settle / cancel / liquidate"]
+    P3["deposit / withdraw<br/>LP pool"]
   end
-  subgraph Chain["programs/peak (Solana)"]
-    direction LR
-    P1["post_sample<br/>keeper quorum, 48-hour ring, mean, drift target, held jumps"]
-    P2["open / close / liquidate<br/>positions, funding, profit cap"]
-    P3["deposit / withdraw<br/>LP pool, reserved liquidity"]
-  end
+  C1 -->|"page and /api"| V1
+  V1 -->|"/api/*"| A1
+  V1 -->|"/api/faucet"| F1
+  C1 -->|"simulate, then wallet signs and sends"| P2
+  C1 -->|"simulate, then wallet signs and sends"| P3
   S1 --> K1
   S2 --> K1
-  K2 -->|"one signed vote per keeper per hour"| P1
+  S3 -->|"after the hour"| K1
+  K1 -->|"one signed vote per keeper per hour"| P1
+  A1 -->|"reads accounts"| Chain
 ```
 
-Each keeper reads Steam and checks it against SteamCharts before it signs anything; the only thing that crosses into the chain is one vote per keeper per game per hour, and the program takes the median once a quorum agrees. Everything that moves money (the index, the breaker, positions, the pool's reserve, funding, liquidation) is decided inside the program.
+Trades never pass through the backend. The console builds each instruction, simulates it, and hands it to the user's wallet, which signs and sends it to devnet directly. The backend only reads the chain (the API), mints test USDC (the faucet) and posts the hourly votes (the keepers). Everything that moves money (the index, the breaker, positions, the pool's reserve, funding, liquidation) is decided inside the program.
 
 | Instruction | Who | What it does |
 |---|---|---|
@@ -428,12 +446,26 @@ Each keeper reads Steam and checks it against SteamCharts before it signs anythi
 | `list_market` | admin | opens a market for one Steam app ID |
 | `post_sample` | keeper | votes one hour's count; once a quorum agrees, the program applies the breaker and recomputes the index and drift target |
 | `deposit_liquidity` / `withdraw_liquidity` | anyone | LP tokens in and out at the pool's marked-to-market value; withdrawals only from free liquidity |
-| `open_position` | trader | places an order (several per market allowed, by id), long or short, 1x up to `max_leverage_bps` (3x in the tests); locks collateral and the pool's reserve; no price yet |
+| `open_position` | trader | places an order (several per market allowed, by id), long or short, 1x up to `max_leverage_bps` (3x on devnet); locks collateral and the pool's reserve; no price yet |
 | `fill_position` | anyone | fills a pending order at the first index after its hour, plus the skew premium |
 | `cancel_order` | trader | withdraws an unfilled order; collateral back, open fee kept |
 | `close_position` | trader | asks out of a filled position |
 | `settle_position` | anyone | pays the owner at the first index after the close request, net of the premium |
 | `liquidate` | anyone | closes a position under maintenance margin |
+
+| HTTP route | Served by | What it returns |
+|---|---|---|
+| `GET /api/health` | read API | last keeper pass and its age, last vote, last accepted hour |
+| `GET /api/config` | read API | program, collateral mint, every risk parameter |
+| `GET /api/markets` | read API | every market: index, drift target, mark price, open interest, status |
+| `GET /api/pool` | read API | vault, traders' collateral, reserve, pool value, LP share price |
+| `GET /api/positions?owner=<key>` | read API | a wallet's positions with mark, equity and liquidation price |
+| `GET /api/history?appId=<id>` | read API | accepted hourly counts with the index after each |
+| `GET /api/log?limit=N` | read API | the keeper's newest log lines (votes, fills, audits) |
+| `GET /api/audit?appId=<id>` | read API | accepted hourly counts against SteamCharts' own record |
+| `GET /api/faucet`, `POST /api/faucet {"wallet"}` | faucet | amounts and what is left today; a claim |
+
+More on each piece, including the faucet's limits and the hosting, in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## A trade, step by step
 
@@ -466,10 +498,19 @@ Taken from `a_long_is_paid_its_share_of_the_rise_in_players`:
 | Liquidation only below maintenance; the trader keeps the rest | `liquidate` | `a_healthy_position_cannot_be_liquidated`, `liquidation_pays_the_liquidator_a_fee_and_returns_the_rest_to_the_trader` |
 | Funding is zero when balanced and charged to the heavier side | `Market::accrue_funding` | `the_heavier_side_pays_funding_and_a_balanced_book_pays_none` |
 | The daily cycle cancels out | `rollingIndex` (keeper) and the on-chain mean | `rolling index cancels a daily cycle` |
+| What the console shows matches what the program will pay | `keeper/src/math.mjs`, a line-for-line port of the program's money math | `fill price matches the program on the first local fill (CS2 long, 988,534.560452)`, `the liquidation price is where equity meets maintenance` |
 
 ## What the index measures
 
-The mean of the last 24 accepted hourly counts of players **in the game** (Steam's `GetNumberOfCurrentPlayers`), each the median of the keepers' votes for that hour. Before posting, the keeper requires Steam's live count to sit within a set gap of SteamCharts' latest hourly point, which is a separate public record of the same counter. That second record is what anyone can use afterwards to check every sample the keeper posted.
+The mean of the last 24 accepted hourly counts of players **in the game**, each the median of the keepers' votes for that hour. The three keepers read Steam's counter through three separate Steam services, each with its own host and cache:
+
+| Keeper | Source | Endpoint |
+|---|---|---|
+| 0 | Steam Web API, live count for one game | `ISteamUserStats/GetNumberOfCurrentPlayers` |
+| 1 | Steam's top-100 chart | `ISteamChartsService/GetGamesByConcurrentPlayers` |
+| 2 | Steam Community app hub, its "N In-Game" figure | `steamcommunity.com/app/<id>` |
+
+A keeper only votes a reading taken inside the hour it votes for. The program closes an hour as soon as two votes agree within 10%, so the keeper rotates who votes first every hour: each source is in the deciding pair two hours in three, and the third stands down once the hour is closed. After each hour closes, the keeper writes an `audit` line comparing the accepted count with SteamCharts' own point for that hour. SteamCharts polls Steam separately and publishes about an hour late, which is why it audits instead of voting. Anyone can repeat that comparison from the Keepers page or `GET /api/audit`.
 
 ## Engineering decisions & the traps that taught me something
 
@@ -480,6 +521,11 @@ The mean of the last 24 accepted hourly counts of players **in the game** (Steam
 - **Profit is capped so the pool never runs dry.** A game can 10x its audience. Without a cap, one lucky long could drain the pool. With it, every open position has its maximum payout set aside.
 - **The program crashed before a single test failed.** Adding the drift fields pushed several instructions over Solana's 4 KB stack frame; the symptoms were a divide-by-zero in code that could not divide by zero and an access violation on cancel. Boxing the large accounts fixed every one.
 - **Funding was off by a factor I wrote down wrong, not the program.** My first test expected 129.85 back; the program paid 129.62. The difference was three hours of funding I had forgotten. The test now states the funding line explicitly.
+- **The chain's clock is the only clock.** A local validator ran 303 seconds, later 14 minutes, behind wall time and refused every vote as `HourInFuture`. The keeper now votes for the hour the chain is in (`getBlockTime`), never the server's.
+- **The third source was voting too late to count.** Keeper 2 first voted SteamCharts' hourly point, which is usually about 70 minutes old, so it almost never had a reading inside the hour and two Steam services carried every vote. It now reads the Steam Community hub's in-game count, and SteamCharts moved to the audit it is good at. The community site answered 429 from the server, so the keeper asks it only when keeper 2 can still vote, and retries once.
+- **The hour closes on the second vote, so order matters.** Whoever votes first decides which two sources carry the hour. The vote order rotates hourly, and the remaining keeper stands down once the chain shows the hour closed. By 02:39 UTC on 8 December the devnet log held 55 accepted hours and exactly 110 votes.
+- **The faucet saw Vercel, not the user.** Behind Vercel, every claim arrived from Vercel's egress addresses, so everyone would have shared the same three claims a day per egress address. Caddy now passes `X-Vercel-Forwarded-For` (which Vercel sets and overwrites) as the client address, and the faucet reads the last `X-Forwarded-For` entry, the one the proxy appended.
+- **A restart repeated the audit.** The keeper kept its audited hours in memory, so every restart wrote the last hour's audit line again. It now seeds them from the log, and the log rotates daily with 14 days kept, which the API reads back.
 
 ## What's real vs pending — the honesty table
 
