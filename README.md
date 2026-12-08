@@ -11,7 +11,7 @@
 ![Stack](https://img.shields.io/badge/Solana%20·%20Anchor%201.2%20·%20React%2019%20·%20Steam%20Web%20API-14151a)
 
 [![Open the console](https://img.shields.io/badge/▶-open%20the%20console-2563eb)](https://peak-beta-jade.vercel.app/app/)
-[![Try it](https://img.shields.io/badge/judges-try%20it%20in%203%20minutes-2563eb)](#for-judges-try-it-in-3-minutes)
+[![Try it](https://img.shields.io/badge/try%20it-in%203%20minutes-2563eb)](#try-it-in-3-minutes)
 [![Honesty table](https://img.shields.io/badge/honesty-status%20table-6b7280)](#whats-real-vs-pending--the-honesty-table)
 [![Design](https://img.shields.io/badge/docs-design-111827)](docs/DESIGN.md)
 [![Evidence](https://img.shields.io/badge/docs-evidence-111827)](docs/EVIDENCE.md)
@@ -70,7 +70,7 @@ Then Maya sees Cyberpunk 2077 at 70% off on the Steam store and wants to go long
 - [Live status](#live-status)
 - [The 20-second pitch](#the-20-second-pitch)
 - [One trader, one morning](#one-trader-one-morning)
-- [For judges: try it in 3 minutes](#for-judges-try-it-in-3-minutes)
+- [Try it in 3 minutes](#try-it-in-3-minutes)
 - [Screenshots](#screenshots)
 - [▶ See it in one command](#-see-it-in-one-command)
 - [Check the keepers yourself](#check-the-keepers-yourself)
@@ -96,7 +96,7 @@ Then Maya sees Cyberpunk 2077 at 70% off on the Steam store and wants to go long
 - [Credits](#credits)
 - [License](#license)
 
-## For judges: try it in 3 minutes
+## Try it in 3 minutes
 
 You need a Solana wallet (Phantom, Solflare or Backpack) set to devnet, and nothing else.
 
