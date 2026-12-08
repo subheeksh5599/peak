@@ -16,7 +16,8 @@
     "drift": "node --env-file=.env experiments/drift.mjs",
     "keeper": "node --env-file=.env keeper/src/run.mjs",
     "setup": "node --env-file=.env scripts/setup.mjs",
-    "trade": "node --env-file=.env scripts/trade.mjs"
+    "trade": "node --env-file=.env scripts/trade.mjs",
+    "verify": "node scripts/verify.mjs"
   },
   "dependencies": {
     "@anchor-lang/core": "^1.2.2",
