@@ -606,50 +606,95 @@ Wallets connect through Wallet Standard (Phantom, Solflare, Backpack and any oth
 
 ## Tech stack
 
-Solana · Anchor 1.2.2 · SPL Token · LiteSVM 0.15 for program tests · Node 20+ (`node --test`) · Steam Web API · SteamCharts.
+Solana · Anchor 1.2.2 · SPL Token · LiteSVM 0.15 for program tests · Node 20+ (`node --test`; CI runs Node 22) · `@anchor-lang/core` and `@solana/web3.js` · Vite, React 19, Tailwind v4, shadcn on base-ui, recharts, lucide, zustand · `@solana/wallet-adapter` with Wallet Standard · Steam Web API · Steam Community · SteamCharts · Vercel · Caddy · pm2.
 
 ## Project layout
 
 ```
 programs/peak/src/lib.rs        the on-chain program
 programs/peak/tests/rules.rs    27 rule tests against the compiled program
-keeper/src/steam.mjs            Steam and SteamCharts readers
+keeper/src/run.mjs              the keeper: three keys vote in rotated order, crank fills and settlements, liquidate
+keeper/src/sources.mjs          which source each keeper votes, the vote order, the SteamCharts audit
+keeper/src/steam.mjs            Steam Web API, Steam Community and SteamCharts readers
 keeper/src/index.mjs            index, cross-check, breaker, listing rule
-keeper/test/index.test.mjs      7 unit tests
-keeper/test/live.test.mjs       5 tests against the live APIs
+keeper/src/math.mjs             the program's money math, ported line for line (fills, value, liquidation price, pool value)
+keeper/src/chain.mjs            PDAs, reads and instructions for the program
+keeper/src/api.mjs              read API: health, config, markets, pool, positions, history, log, audit
+keeper/src/faucet.mjs           test-USDC faucet with its own mint key and per-wallet, per-address and daily limits
+keeper/src/logfile.mjs          reads the keeper log and its rotated copies
+keeper/idl/peak.json            the program's interface
+keeper/test/                    74 tests: api 20, faucet 12, index 7, live 10, logfile 3, math 6, serve 9, sources 7
+app/src/pages/                  console pages: markets, market, positions, pool, keepers
+app/src/lib/chain.ts            every write the console makes: build, simulate, sign, confirm
+app/src/lib/api.ts              read API client
+app/src/components/ui/          shadcn primitives (MIT, LICENSE kept beside them)
+app/test/                       11 console tests: format 6, refusal 5
+app/e2e/wallet-flow.mjs         drives the console in headless Chrome with an injected Wallet Standard wallet
 experiments/measure.mjs         measures swings, index moves and listings on today's chart
 experiments/drift.mjs           replays real history to check whether chart readers beat the market
-keeper/src/run.mjs              the keeper: three keys vote, crank fills and settlements, liquidate
-keeper/src/sources.mjs          which source each keeper votes; the SteamCharts audit
-keeper/src/chain.mjs            PDAs, reads and instructions for the program
-keeper/src/api.mjs              read-only API: markets, keeper log, audit
-keeper/idl/peak.json            the program's interface
-keeper/test/sources.test.mjs    4 keeper-logic tests
-scripts/setup.mjs               idempotent cluster setup: mint, config, markets, keepers, seed liquidity
+scripts/setup.mjs               idempotent cluster setup: mint, config, markets, keepers, faucet, seed liquidity
 scripts/trade.mjs               trade from the command line
+scripts/serve.mjs               serves web/ and forwards /api to the API and faucet (local and non-Vercel hosts)
+web/                            the public site: landing at /, built console at /app/
+web/vercel.json                 Vercel config: /api rewrite, /app redirect, cache headers
+deploy/keeper-vps.sh            ships keeper, API and faucet to a Linux box under pm2, daily log rotation
+deploy/site-vps.sh              syncs web/ and installs the Caddy site block
+deploy/Caddyfile.peak           Caddy block: faucet and API on 127.0.0.1, client address from Vercel
 deploy/params.devnet.json       the risk parameters live on devnet
+deploy/params.mainnet.example.json  the same with a full 24-hour warm-up
 deploy/devnet.json              every devnet address and setup transaction
-deploy/keeper-vps.sh            ships keeper + API to a Linux box under pm2
-docs/DESIGN.md                  rules, roles, threats, day-one checks
-docs/EVIDENCE.md                every figure with its source
+deploy/README.md                how the site and backend are deployed
+.github/workflows/tests.yml     CI: keeper, program and console jobs
+docs/DESIGN.md                  rules, roles, services, threats
+docs/SECURITY.md                keys, powers, abuse paths, before-mainnet list
+docs/EVIDENCE.md                every figure with its source, devnet transactions
 docs/PITCH.md                   the full pitch
-docs/BUILD.md                   what ships next and when it counts as done
+docs/BUILD.md                   what shipped and what each step was accepted on
+docs/screens/                   console captures
 ```
 
-## Build plan
+## How I'd deploy it
 
-See [docs/BUILD.md](docs/BUILD.md): devnet deploy, the hourly keeper loop, the trading app, then the oracle-network feed.
+The steps, in order ([deploy/README.md](deploy/README.md) has the detail):
+
+```bash
+anchor build
+solana program deploy target/deploy/peak.so --program-id target/deploy/peak-keypair.json -u devnet
+npm run setup                                    # PEAK_CLUSTER=devnet in .env: mint, init_config, list markets, fund keepers and faucet, seed liquidity
+PEAK_HOST=root@<host> PEAK_RPC=<rpc url> PEAK_API_PORT=8799 PEAK_FAUCET_PORT=8792 deploy/keeper-vps.sh
+PEAK_HOST=root@<host> PEAK_SITE_HOST=<hostname> deploy/site-vps.sh
+(cd app && npm run build) && cd web && npx vercel deploy --prod --yes
+```
+
+The keeper, API and faucet run under pm2; the API and faucet listen on 127.0.0.1 and only Caddy is public. Vercel serves `web/` and rewrites `/api/*` to the box. Pushing to GitHub does not deploy; the last command does. For mainnet, [docs/SECURITY.md](docs/SECURITY.md#before-mainnet) lists what changes first: the upgrade authority, independent keepers, real USDC and no faucet.
 
 ## Tests
 
 | Suite | Runner | Tests |
 |---|---|---|
 | Program rules | `cargo test -p peak --test rules` | 27 |
-| Index unit tests | `node --test keeper/test/index.test.mjs` | 7 |
-| Live data | `node --test keeper/test/live.test.mjs` | 5 |
-| Keeper logic | `node --test keeper/test/sources.test.mjs` | 4 |
-| **Total** | | **43** |
+| Read API | `node --test keeper/test/api.test.mjs` | 20 |
+| Faucet | `node --test keeper/test/faucet.test.mjs` | 12 |
+| Index, cross-check, breaker, listing | `node --test keeper/test/index.test.mjs` | 7 |
+| Live Steam services | `node --test keeper/test/live.test.mjs` | 10 |
+| Keeper log reader | `node --test keeper/test/logfile.test.mjs` | 3 |
+| Money math port | `node --test keeper/test/math.test.mjs` | 6 |
+| Static server | `node --test keeper/test/serve.test.mjs` | 9 |
+| Keeper sources and audit | `node --test keeper/test/sources.test.mjs` | 7 |
+| Console formats | `cd app && node --test test/format.test.mjs` | 6 |
+| Console refusal messages | `cd app && node --test test/refusal.test.mjs` | 5 |
+| **Total** | | **112** |
+
+`npm test` runs the 74 keeper-side tests, `cd app && npm test` the 11 console tests. The read API suite counts its eight HTTP route checks as subtests. CI runs all three groups on every push ([run 47915569444](https://github.com/subheeksh5599/peak/actions/runs/47915569444), all three jobs green), with the live Steam tests in their own step so a Steam outage does not hide the rest.
+
+## Credits
+
+- [shadcn-dashboard-landing-template](https://github.com/shadcnstore/shadcn-dashboard-landing-template) by ShadcnStore, MIT: the console's UI primitives started from it; its licence is at `app/src/components/ui/LICENSE`.
+- [Base UI](https://base-ui.com), [Recharts](https://recharts.org), [Lucide](https://lucide.dev), [Tailwind CSS](https://tailwindcss.com), [Vite](https://vite.dev), [React](https://react.dev).
+- [`@solana/wallet-adapter`](https://github.com/anza-xyz/wallet-adapter) for Wallet Standard wallets, [`@anchor-lang/core`](https://www.anchor-lang.com) and `@solana/web3.js` for the program client, LiteSVM for the program tests.
+- The [Steam Web API](https://steamcommunity.com/dev) and Steam Community for the player counts, and [SteamCharts](https://steamcharts.com) for the hourly record used to measure and audit.
+- unslop by Damir Sokolovsky (CC BY 4.0), used as a design pass over the console.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The UI primitives in `app/src/components/ui/` carry their own MIT licence from ShadcnStore. The landing page in `web/` (outside `web/app/`) reuses a third-party site's build and fonts whose licence is not cleared; see [Limitations](#limitations).
