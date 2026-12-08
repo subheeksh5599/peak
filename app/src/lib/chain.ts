@@ -42,6 +42,7 @@ export const configPda = () => pda(Buffer.from("config"));
 export const vaultPda = () => pda(Buffer.from("vault"));
 export const lpMintPda = () => pda(Buffer.from("lp"));
 export const marketPda = (appId: number) => pda(Buffer.from("market"), u32(appId));
+export const guardPda = (appId: number) => pda(Buffer.from("guard"), u32(appId));
 export const positionPda = (market: PublicKey, owner: PublicKey, id: bigint) =>
   pda(Buffer.from("position"), market.toBuffer(), owner.toBuffer(), u64(id));
 
@@ -72,7 +73,7 @@ export async function openPosition(wallet: WalletLike, mint: PublicKey, appId: n
   const ix = await program.methods
     .openPosition(new BN(id.toString()), side === "long" ? { long: {} } : { short: {} }, new BN(collateralBase.toString()), new BN(leverageBps))
     .accountsPartial({
-      owner: wallet.publicKey, config: configPda(), market, position: positionPda(market, wallet.publicKey, id),
+      owner: wallet.publicKey, config: configPda(), market, guard: guardPda(appId), position: positionPda(market, wallet.publicKey, id),
       vault: vaultPda(), ownerToken: ata(mint, wallet.publicKey), tokenProgram: TOKEN_PROGRAM_ID, systemProgram: SystemProgram.programId,
     })
     .instruction();

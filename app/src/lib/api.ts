@@ -23,6 +23,9 @@ export interface Market {
   oiCap: string;
   cumDrift: string;
   tradable: boolean;
+  /** Clock hour until which new positions are paused around a Steam event, or null. */
+  pausedUntilHour?: number | null;
+  pauseReason?: string | null;
   status: string;
 }
 
