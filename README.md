@@ -532,17 +532,20 @@ A keeper only votes a reading taken inside the hour it votes for. The program cl
 | Item | Status | Proof |
 |---|---|---|
 | Program logic: keeper quorum, index, breaker, next-hour fills, drift funding, skew premium, open-interest cap, pool, positions, funding, liquidation | Real, tested in a local Solana VM | `programs/peak/tests/rules.rs`, 27 passing |
+| Devnet deployment, five markets open | Real, live | [`deploy/devnet.json`](deploy/devnet.json), program [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet), `GET /api/markets` |
+| Keepers voting every hour from three Steam services, SteamCharts audit | Real, live since 7 Dec 2026 16:30 UTC | votes on chain from the three keeper keys; Keepers page; `keeper/test/sources.test.mjs`, `keeper/test/live.test.mjs` |
+| Trading console: markets, order ticket, positions, pool, keepers, faucet button | Real, live | [peak-beta-jade.vercel.app/app/](https://peak-beta-jade.vercel.app/app/); deposit, withdraw, three orders and a cancel sent from it ([EVIDENCE.md](docs/EVIDENCE.md#trades-through-the-console-on-devnet-7-8-dec-2026)) |
+| A fill and a settlement on devnet | **Pending** at the time of writing: the first orders were placed in the 02:00 UTC hour on 8 Dec and fill at 03:00 UTC | on a local validator the full lifecycle ran: CS2 long filled at 988,534.56 = index 987,548 + 0.0999% premium, closed and settled, trader balance 749.98 → 911.95 ([EVIDENCE.md](docs/EVIDENCE.md#first-runs-against-the-program-7-december-2026)) |
+| Liquidation bot | Built; **not yet seen firing on devnet** (no position has fallen under maintenance) | `keeper/src/run.mjs` simulates every filled position each pass; the rule itself is covered by `liquidation_pays_the_liquidator_a_fee_and_returns_the_rest_to_the_trader` |
+| Read API and faucet | Real, live | `keeper/test/api.test.mjs`, `keeper/test/faucet.test.mjs`; `GET /api/health`, `GET /api/faucet` |
+| Console numbers match the program | Real, tested | `keeper/test/math.test.mjs` checks the port against the first local fill and the rule tests |
+| Wallet flow driven end to end in a real browser | Real | `app/e2e/wallet-flow.mjs`: headless Chrome with an injected Wallet Standard wallet whose signatures are made in Node; it sent the devnet transactions in EVIDENCE |
 | Chart readers no longer beat the market (worst 458 → 73 bps) | Real, replayed on a month of Steam history for 15 games | `experiments/drift.mjs` |
-| Index math, cross-check, breaker, listing rule (keeper side) | Real, tested | `keeper/test/index.test.mjs`, 7 passing |
-| Reading Steam and SteamCharts | Real, tested against the live APIs | `keeper/test/live.test.mjs`, 5 passing |
 | Measured swings, index moves, listing results | Real, from 7 Dec 2026 data | `experiments/measure.mjs`, [EVIDENCE.md](docs/EVIDENCE.md) |
-| Devnet deployment | Real, live | [`deploy/devnet.json`](deploy/devnet.json), program [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet) |
-| Keepers voting every hour, crank, liquidation bot | Real, live on an always-on server since 7 Dec 2026 16:30 UTC | votes on chain from the three keeper keys in `deploy/devnet.json` |
-| Keeper logic: which source each keeper votes, no double votes, audit | Real, tested | `keeper/test/sources.test.mjs`, 4 passing |
-| Trading app | **Pending** | nothing yet; `scripts/trade.mjs` sends the same instructions |
-| Independent keeper operators (quorum code is built; today all keys would be run by me) | **Pending, day-one check** | [DESIGN.md §7](docs/DESIGN.md#7-who-controls-what) |
-| Pool value counts unrealised profit and loss | Real, tested | `an_lp_cannot_leave_ahead_of_a_loss_the_pool_already_carries` |
-| Audit | None | — |
+| Keepers page source card for keeper 2 | Out of date: it still names SteamCharts, while the keeper votes the Steam Community hub's count (the vote table on the same page is correct) | `app/src/pages/keepers.tsx` |
+| Independent keeper operators (quorum code is built; all three keys are run by me) | **Pending** | [DESIGN.md](docs/DESIGN.md#7-who-controls-what) |
+| Landing page fonts and build | Reused from a third-party site's build; the font licence is not cleared | `web/_next/` |
+| Audit | None | [docs/SECURITY.md](docs/SECURITY.md) is an internal review |
 
 ## Attack → test
 
@@ -551,6 +554,7 @@ A keeper only votes a reading taken inside the hour it votes for. The program cl
 | A stranger posts a fake count | `a_keeper_cannot_vote_twice_or_be_a_stranger` |
 | One keeper lies | `a_lying_keeper_is_outvoted_by_the_median` |
 | The keeper back-dates or pre-dates a sample | `a_sample_for_the_same_hour_or_a_future_hour_is_refused` |
+| A keeper votes a reading from another hour | `each keeper votes its own source, only for readings taken in that hour` |
 | A bot farm spikes a game for an hour | `a_one_hour_spike_is_held_and_blocks_trading_until_the_next_hour_settles_it` |
 | Trading the evening peak | `rolling index cancels a daily cycle` |
 | Buying just before an hourly sample you can already predict | `an_order_fills_at_the_next_hours_price_not_the_one_the_trader_saw` |
@@ -561,16 +565,44 @@ A keeper only votes a reading taken inside the hour it votes for. The program cl
 | An LP running before a big win is paid | `liquidity_backing_open_positions_cannot_be_withdrawn`, `an_lp_cannot_leave_ahead_of_a_loss_the_pool_already_carries` |
 | Liquidating someone who is still healthy | `a_healthy_position_cannot_be_liquidated` |
 | Trading on a feed that has stopped | `trading_stops_when_the_index_goes_stale` |
+| Draining the faucet with many wallets from one address | `one address cannot claim for many wallets`, `a wallet claims once a day` |
+| Draining the faucet's SOL | `SOL stops at the daily cap; test USDC still flows` |
+| Rotating through an IPv6 prefix | `IPv6 addresses count per /64, so one connection cannot rotate through its prefix` |
+| Forging `X-Forwarded-For` to look like a new address | `behind the proxy the address is the entry the proxy appended, not one the client wrote` |
+| Flooding the faucet with claims | `claims run one at a time and a full queue answers 503 instead of growing` |
+| Reading files outside `web/` through `scripts/serve.mjs` (`../`, `web-private/`) | `path traversal out of the root is 403`, `a sibling directory sharing the root prefix is not served` |
+| Crashing the static server with a bad `%` escape | `a malformed escape is a 400, and the server keeps serving` |
+| Hammering `/api/positions` to get the keeper's RPC rate-limited | `HTTP: positions are read from the chain once per cache window, whichever owner asks` |
+
+## The app
+
+The console in `app/` is Vite, React 19 and Tailwind v4, built on shadcn primitives over base-ui (started from an MIT dashboard template; its licence is kept at `app/src/components/ui/LICENSE`). It is served at `/app/` and uses hash routes.
+
+| Page | What it does |
+|---|---|
+| Markets | every market's last hour, 24-hour index, trend against yesterday, open interest and status |
+| Market (`#/market/<appId>`) | hourly counts with the index line, open interest, the keeper record for that game, and the order ticket: side, collateral, leverage, fee, size, fill hour, liquidation price, most it can win |
+| Positions | your orders and positions: entry, mark, profit, worth, liquidation price (from the read API, computed with `keeper/src/math.mjs`); Cancel a pending order, Close an open one |
+| Pool | pool value, share price, where the money is (vault, traders' collateral, reserve, free); Deposit and Withdraw at the marked-to-market share price |
+| Keepers | the three keepers, the quorum, every vote hour by hour with its transaction, and SteamCharts' number for the same hour |
+
+Wallets connect through Wallet Standard (Phantom, Solflare, Backpack and any other wallet that announces itself). Every write is built in `app/src/lib/chain.ts`, simulated against devnet, and only then handed to the wallet; a refusal shows the program's error name and code (`app/src/lib/refusal.ts`). The **Get test USDC** button calls the faucet. The interface went through two design passes (an anti-slop pass, then a quality floor with 0 lint failures).
 
 ## Limitations
 
-- **The devnet index starts after 6 hours, not 24.** So the markets could trade before the submission deadline, devnet requires 6 accepted hours (`min_samples` in `deploy/params.devnet.json`). Until 24 hours exist, the index is the mean of fewer hours and still carries part of the daily cycle. The drift target needs 27 hours of history; until then it equals the index.
-- **In practice two Steam services carry the vote.** SteamCharts' newest hourly point is usually about 70 minutes old, so keeper 2 rarely has a reading inside the hour being voted, and the 2-of-3 quorum is met by Steam's per-game count and Steam's top-100 chart. They are separate Steam services and differed by up to 8% in testing (tolerance 10%), but both come from Steam. SteamCharts is still checked after every hour (`audit` lines).
-- **The keepers are mine for now.** The quorum code is built and tested, but until other people run keeper keys, three keys run by one person are one point of trust. Every vote is public and SteamCharts is a second record anyone can check against.
+- **The keepers are all mine.** The quorum code is built and tested, but three keys on one server run by one person are one point of trust. Every vote is public and SteamCharts is a second record anyone can check against.
+- **All three sources are Steam.** They are separate Steam services with separate caches, but nothing outside Steam measures this number, so a Steam-side error reaches all three. The quorum catches one broken endpoint, not Steam being wrong.
+- **The devnet index opens after 6 hours, not 24.** So the markets could trade the same day, devnet uses `min_samples` 6 (`deploy/params.devnet.json`); mainnet would use 24 (`deploy/params.mainnet.example.json`). Until 24 hours exist, the index is the mean of fewer hours and still carries part of the daily cycle. The drift target needs 27 hours of history; until then it equals the index.
+- **The liquidation bot has not fired on devnet yet.** It runs every pass, but no devnet position has fallen under maintenance so far.
 - **Some predictability is left.** After drift funding, the best chart-reading strategy on a month of data makes up to 0.33% before fees (under the 0.2% round-trip fee plus premium), and a contrarian who holds a full day against yesterday's trend makes up to 0.73%. The funding settings were fitted on one month of 15 games.
 - **A patient bot farm on a big free game** could still move the index over a full day. The listing threshold and the open-interest cap make that cost more than it can win, on the measured numbers; not impossible.
 - **Skew funding owed to the pool is not counted in the LP share price**, which undervalues the pool slightly. That favours existing LPs over new ones, never the other way.
+- **The landing page reuses a third-party site's build**, including its Knapp and Diatype fonts. Their licence is not cleared; the landing would need its own build and fonts before any public launch.
 - **No audit.**
+
+## Security
+
+[docs/SECURITY.md](docs/SECURITY.md) is an internal review of the devnet deployment: who holds which key (the admin key is the program's upgrade authority, so it is the largest trust assumption), what a stolen keeper key can and cannot do, every faucet and API abuse path with what bounds it, the box, and the changes required before mainnet. The faucet runs on its own key that holds only the test mint's authority; setup hands that authority over, so the admin key never sits on the server.
 
 ## Tech stack
 
