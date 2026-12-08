@@ -108,7 +108,7 @@ The keepers are the trust point. One keeper cannot move the index: an hour needs
 1. ✅ Program builds and its 27 rules pass in a local SVM test suite.
 2. ✅ Drift funding checked against a month of real data for 15 games (`experiments/drift.mjs`).
 3. ✅ Program deployed to devnet; keepers live since 7 Dec 2026 16:30 UTC.
-4. ✅ All five devnet markets reached a ready index (6 accepted hours) and have been open since about 22:00 UTC on 7 Dec. Orders were placed and cancelled from the console ([EVIDENCE.md](EVIDENCE.md#trades-through-the-console-on-devnet-7-8-dec-2026)); the first devnet fill and settlement follow the next hours.
+4. ✅ All five devnet markets reached a ready index (6 accepted hours) and have been open since about 22:00 UTC on 7 Dec. Orders were placed and cancelled from the console ([EVIDENCE.md](EVIDENCE.md#trades-through-the-console-on-devnet-7-8-dec-2026)); the keeper filled two of them at 03:03 UTC and settled their closes at 04:04 UTC on 8 Dec.
 5. Keeper keys run by independent operators.
 
 ## 10. Keeper sources
