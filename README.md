@@ -61,7 +61,7 @@ Maya is an illustration, not a real user. Every number below is real: these are 
 
 Maya streams Counter-Strike 2 and thinks its crowd is about to grow. At 02:36 UTC she goes long with 100 test USDC at 2x. Long means she gains if the 24-hour average of players rises; 2x means every 1% move counts double. The 0.1% fee leaves 99.90 behind the bet. The order does not fill at the number on her screen. It fills at 03:03 UTC at 763,952.43, the first average posted after she clicked. She closes at 03:07, and the close pays out at the next hour's average, 739,107. The average fell 3.2%, so she gets 93.21 back.
 
-Her friend Theo thinks Slay the Spire 2 is fading and goes short with 50 at 3x. It fills at 59,426.44, the average rises 2.0%, and he gets 46.93 back. Both were wrong, both got out when they chose, and the program paid each of them what its own maths said.
+Her friend Theo thinks Slay the Spire 2 is fading and goes short with 50 at 3x. It fills at 59,426.44, the average rises 2.0%, and he gets 46.93 back. Both called it wrong. Both got out when they chose, and the program paid each of them what its own maths said.
 
 Then Maya sees Cyberpunk 2077 at 70% off on the Steam store and wants to go long on the sale crowd. She can't. The keepers read the same discount and voted a pause, so the program refuses new positions on Cyberpunk until 01:00 UTC on 12 December, a day after the sale ends. Everyone could see that jump coming, and the pool should not pay whoever clicks first. Anyone already in can still close.
 
@@ -431,7 +431,7 @@ A game's player count is the most watched number in gaming. It decides whether a
 
 ### How many people this number belongs to
 
-The audience is big, and people already pay to bet on public questions. Each figure has its source in [EVIDENCE.md](docs/EVIDENCE.md#market-size):
+Lots of people watch this number, and people already pay to bet on public questions. Each figure has its source in [EVIDENCE.md](docs/EVIDENCE.md#market-size):
 
 | What | Figure |
 |---|---|
