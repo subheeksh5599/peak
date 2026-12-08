@@ -46,6 +46,23 @@ One-off markets on Polymarket (gamma API `public-search`, read 2026-12-07):
 
 These are dated yes/no questions that close and disappear. None is a position you can hold, lever or exit at a price.
 
+## Market size
+
+Each figure below was read on the linked page on 8 December 2026. The README, pitch and submission use only these.
+
+| Figure | Value | Source |
+|---|---|---|
+| Steam's concurrent-user record (SteamDB) | 42,318,602 online, 22 March 2026 at 14:20 UTC | TechPowerUp, "Steam Breaks Concurrent Player Count Record Yet Again": https://www.techpowerup.com/347682/steam-breaks-concurrent-player-count-record-yet-again |
+| Of those, in a game at that moment (SteamDB) | 13,731,783 | same page |
+| Players worldwide, all platforms (Newzoo's 2025 estimate) | 3.6 billion (+4.4% a year); PC 936 million | GamesIndustry.biz, "Newzoo: Global games market forecast to reach $188.8bn in 2025": https://www.gamesindustry.biz/newzoo-global-games-market-forecast-to-reach-1888bn-in-2025 |
+| Global games revenue (Newzoo's 2025 estimate) | $188.8 billion (+3.4% a year); PC $39.9 billion | same page |
+| Kalshi + Polymarket trading volume, one month | $24.2 billion in April 2026, up from $1.8 billion a year earlier (citing the WSJ) | Roosevelt Institute, "Since Kalshi's Launch, Ordinary Users Have Lost Half a Billion Dollars": https://rooseveltinstitute.org/blog/since-kalshis-launch-ordinary-users-have-lost-half-a-billion-dollars |
+| Kalshi fee revenue since launch | about $1.15 billion, roughly $850 million of it in 2026 (InGame's analysis of Kalshi trade data) | MetaMask, "Kalshi vs Polymarket": https://metamask.com/news/kalshi-vs-polymarket |
+
+The Newzoo figures are the firm's estimate for the 2025 calendar year as reported in that article, not a measured count. The same Roosevelt page quotes a $1 trillion volume projection for 2030; the docs do not use it.
+
+Counter-Strike 2 had 984,950 players when it was listed on devnet (`playersAtListing` in [`deploy/devnet.json`](../deploy/devnet.json)).
+
 ## Neighbours
 
 | Product | What it does | The gap |
