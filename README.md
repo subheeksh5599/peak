@@ -5,7 +5,7 @@
 ### Go long or short on how many people are playing a game.
 
 [![Stage](https://img.shields.io/badge/stage-live%20on%20devnet%20·%20console%20live-2ecc71)](#live-status)
-[![Tests](https://img.shields.io/badge/tests-112%20passing-2ecc71)](#tests)
+[![Tests](https://img.shields.io/badge/tests-133%20passing-2ecc71)](#tests)
 [![CI](https://github.com/subheeksh5599/peak/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/subheeksh5599/peak/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 ![Stack](https://img.shields.io/badge/Solana%20·%20Anchor%201.2%20·%20React%2019%20·%20Steam%20Web%20API-14151a)
@@ -19,7 +19,7 @@
 
 </div>
 
-> **Status: live on Solana devnet, and anyone with a wallet can trade it at https://peak-beta-jade.vercel.app/app/.** Five markets (Counter-Strike 2, Dota 2, Rust, Wallpaper Engine, Slay the Spire 2) have been open since about 22:00 UTC on 7 December 2026, once each had 6 accepted hours. Three keepers have posted Steam's player counts every hour since 16:30 UTC that day. The console hands out test USDC, places and closes orders, and moves pool liquidity, all against program [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet). 112 tests pass: 27 program rules in a local Solana VM, 74 keeper and server tests (10 of them against Steam's live data) and 11 console tests.
+> **Status: live on Solana devnet, and anyone with a wallet can trade it at https://peak-beta-jade.vercel.app/app/.** Eight markets are listed. Five (Counter-Strike 2, Dota 2, Rust, Wallpaper Engine, Slay the Spire 2) have been open since about 22:00 UTC on 7 December 2026, once each had 6 accepted hours; Call of Duty, Cyberpunk 2077 and GTA V Enhanced were listed at 05:00 UTC on 8 December and are warming up. Cyberpunk 2077 and GTA V Enhanced are also paused for a Steam sale the keepers read off the store. Three keepers have posted Steam's player counts every hour since 16:30 UTC that day. The console hands out test USDC, places and closes orders, and moves pool liquidity, all against program [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet). 133 tests pass: 32 program rules in a local Solana VM, 90 keeper and server tests (10 of them against Steam's live data) and 11 console tests.
 
 Every game on Steam has a public number: how many people are playing it right now. Counter-Strike 2 had 1,069,335 at 15:18 UTC on 7 December 2026. PEAK turns that number into a market. Think a new release is about to take off? Go long. Think a hyped game is dead in two weeks? Go short. Players, streamers and studios argue about this every day. PEAK lets them put a price on it, with leverage, and get out whenever they want.
 
@@ -33,9 +33,11 @@ the PEAK index  = the mean of the last 24 hourly counts, computed on chain: wors
 | Surface | Status | The evidence |
 |---|---|---|
 | Trading console (`app/`) | **Live** at [peak-beta-jade.vercel.app/app/](https://peak-beta-jade.vercel.app/app/) | Markets, market page with chart and order ticket, Positions, Pool, Keepers; console trades on devnet with transaction links in [EVIDENCE.md](docs/EVIDENCE.md#trades-through-the-console-on-devnet-7-8-dec-2026) |
-| Site on Vercel (`web/`) | **Live**: landing at [/](https://peak-beta-jade.vercel.app), console at `/app/` | `/api/*` is rewritten to the backend box (`web/vercel.json`) |
+| Site on Vercel (`web/`) | **Live**: landing at [/](https://peak-beta-jade.vercel.app), console at `/app/` | `/api/*` is rewritten to the backend box (`web/vercel.json`); the landing's dotted grid guides, dot patterns and scrolling stack ticker were removed on 8 Dec |
 | Program on devnet | **Live** | [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet); addresses and setup transactions in [`deploy/devnet.json`](deploy/devnet.json) |
-| Five markets | **Open** since about 22:00 UTC, 7 Dec 2026 | 11 accepted hours each at 02:39 UTC on 8 Dec (`curl -s https://peak-beta-jade.vercel.app/api/markets`) |
+| Eight markets | **Five open** since about 22:00 UTC, 7 Dec 2026; **three warming up** since 05:00 UTC, 8 Dec | at 05:07 UTC on 8 Dec: CS2, Dota 2, Rust, Wallpaper Engine, Slay the Spire 2 open with 14 accepted hours; Call of Duty 1/6 hours; Cyberpunk 2077 and GTA V Enhanced 1/6 hours and paused for a Steam event (`curl -s https://peak-beta-jade.vercel.app/api/markets`) |
+| Event pause `post_event` | **Live** since the 8 Dec 04:58 UTC upgrade | Cyberpunk 2077 (70% off) paused until 12 Dec 01:00 UTC, GTA V Enhanced (50% off) until 18 Dec 18:00 UTC, all three keepers voting; six transactions in [EVIDENCE.md](docs/EVIDENCE.md#event-pause-on-devnet-8-dec-2026) |
+| Keyless check `npm run verify` | **Runs against devnet** with no key | all 8 quoted indexes matched their rebuild at 05:08 UTC on 8 Dec; output in [Check the keepers yourself](#check-the-keepers-yourself) |
 | Three keepers voting every hour `keeper/src/run.mjs` | **Live** since 7 Dec 2026 16:30 UTC, one pass every 5 minutes | keeper 0: Steam's per-game count; keeper 1: Steam's top-100 chart; keeper 2: the Steam Community hub's in-game count. Every vote is on chain, e.g. keeper 0 [`24B7p3yC…CGwh`](https://explorer.solana.com/address/24B7p3yCQ56KEK6wEqDTDqG2R5xjQk5njj27BMCjCGwh?cluster=devnet) |
 | SteamCharts audit | **Live**: one `audit` line per closed hour | Keepers page, "SteamCharts after" column; `GET /api/audit` |
 | Crank for fills and settlements | **Live** in the keeper process | first devnet fills at 03:03 UTC and settlements at 04:04 UTC on 8 Dec, transactions in [EVIDENCE.md](docs/EVIDENCE.md#trades-through-the-console-on-devnet-7-8-dec-2026) |
@@ -88,9 +90,9 @@ You need a Solana wallet (Phantom, Solflare or Backpack) set to devnet, and noth
 
 | Open this | What you see |
 |---|---|
-| [peak-beta-jade.vercel.app/app/](https://peak-beta-jade.vercel.app/app/) | the five markets with last hour's count, the 24-hour index and open interest |
+| [peak-beta-jade.vercel.app/app/](https://peak-beta-jade.vercel.app/app/) | the eight markets with last hour's count, the 24-hour index and open interest; Cyberpunk 2077 and GTA V Enhanced show "Paused for a Steam event" |
 | [Keepers page](https://peak-beta-jade.vercel.app/app/#/keepers) | every keeper vote, hour by hour, each linked to its devnet transaction, with SteamCharts' number for the same hour beside it |
-| [/api/markets](https://peak-beta-jade.vercel.app/api/markets) | the same market data as JSON, read from the chain |
+| [/api/markets](https://peak-beta-jade.vercel.app/api/markets) | the same market data as JSON, read from the chain, with `pausedUntilHour` and `pauseReason` |
 | [The program on the explorer](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet) | every vote, order and fill as it lands |
 
 Then trade:
