@@ -389,6 +389,21 @@ PEAK_WEB_PORT=8080 PEAK_API_ORIGIN=http://127.0.0.1:<api port> PEAK_FAUCET_ORIGI
 
 A game's player count is the most watched number in gaming. It decides whether a launch was a hit, whether a studio's next game gets funded, and whether a streamer's audience follows. People argue about it all day. The only way to put money behind that view today is a one-off yes/no question that someone has to list, that closes on a date, and that cannot be sold at a fair price halfway.
 
+### How many people this number belongs to
+
+The audience is big, and people already pay to bet on public questions. Each figure has its source in [EVIDENCE.md](docs/EVIDENCE.md#market-size):
+
+| What | Figure |
+|---|---|
+| Steam's record for people online at once (SteamDB, 22 March 2026) | 42,318,602 |
+| Of those, in a game at that moment | 13,731,783 |
+| People who played games in 2025, all platforms (Newzoo's estimate) | 3.6 billion, 936 million of them on PC |
+| Games revenue in 2025 (Newzoo's estimate) | $188.8 billion |
+| Volume on the two largest prediction markets, April 2026 | $24.2 billion, up from $1.8 billion a year earlier |
+| Fees one of them has taken since launch | about $1.15 billion |
+
+An illustration, not a forecast: Counter-Strike 2 alone had 984,950 people playing when it was listed on devnet. If 1 in 1,000 of the 13.7 million people in a Steam game at the March record put $20 behind a view, that would be about 13,700 traders and $275,000 of collateral. On devnet, a market's open interest is capped at 1 test USDC per player in its index, which put Counter-Strike 2's cap at 719,838 at 05:07 UTC on 8 December.
+
 Two things make the number hard to trade honestly, and both are measured, not guessed:
 
 1. **It swings every day.** Counter-Strike 2's spot count moved 162.6% between its quietest and busiest hour on 7 December; PUBG's moved 800.7%. A market on the raw count pays whoever trades the clock.
