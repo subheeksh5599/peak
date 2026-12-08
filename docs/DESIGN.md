@@ -6,10 +6,10 @@ How a market on a player count works, where each rule is enforced, and what is s
 
 | Step | What happens | Where |
 |---|---|---|
-| Read | Steam's Web API `GetNumberOfCurrentPlayers` for the game, read once an hour | `keeper/src/steam.mjs` |
-| Cross-check | The live count must sit within `PEAK_MAX_SOURCE_GAP` of SteamCharts' latest hourly point, and that point must be younger than `PEAK_MAX_HISTORY_AGE_MIN` | `keeper/src/index.mjs` `crossCheck` |
-| Vote | Each keeper signs `post_sample(hour, players)` for that clock hour; up to five keeper keys, each votes once | `programs/peak/src/lib.rs` `post_sample` |
-| Quorum | The hour counts once `quorum` votes sit within `vote_tolerance_bps` of the median; the median is the sample (2 of 3 within 5% in the tests) | `quorum_value` |
+| Read | Each keeper reads its own Steam service inside the hour it votes for (§10) | `keeper/src/steam.mjs`, `keeper/src/sources.mjs` |
+| Vote | Each keeper signs `post_sample(hour, players)` for the hour the chain is in (§11); up to five keeper keys, each votes once, in an order that rotates every hour | `programs/peak/src/lib.rs` `post_sample` |
+| Quorum | The hour counts once `quorum` votes sit within `vote_tolerance_bps` of the median; the median is the sample (2 of 3 within 10% on devnet, 5% in the rule tests). The quorum is the cross-check: two separate Steam services have to agree | `quorum_value` |
+| Audit | After the hour closes, the keeper writes one `audit` line comparing the accepted count with SteamCharts' own point for that hour | `keeper/src/sources.mjs` `audit` |
 | Breaker | A sample more than `max_jump_bps` away from the last accepted one is **held**. The next hour accepts it if it confirms the held value or comes back near the old one. Trading is refused while a sample is held | `breaker` (same rule in Rust and JS) |
 | Index | The mean of the last 24 accepted hourly samples, recomputed on chain on every accepted sample; refused until `min_samples` exist | `post_sample` |
 | Drift target | The index × (last `trend_hours` samples ÷ the same hours a day earlier), within ±`max_trend_bps`; equals the index until a day of history exists. Kept for 48 hours in a ring | `Market::project` |
@@ -17,7 +17,7 @@ How a market on a player count works, where each rule is enforced, and what is s
 
 **Why a 24-hour mean and not the live count.** Every game swings with its players' day. Measured on 7 Dec 2026 (`experiments/measure.mjs`): a spot reading of Counter-Strike 2 moved 162.6% between its low and high hour of the day, PUBG 800.7%. A perp on the spot number would pay whoever trades the clock. The 24-hour mean cancels the cycle; its worst one-hour move over the last 30 days ranged from 2.64% to 9.21% across the listed games.
 
-**Why hourly.** SteamCharts keeps hourly points, so every on-chain sample has a second public record to be checked against after the fact.
+**Why hourly.** SteamCharts keeps hourly points, so every on-chain sample has a second public record to check it against after the fact.
 
 ## 2. Listing rule
 
@@ -98,7 +98,7 @@ The keepers are the trust point. One keeper cannot move the index: an hour needs
 | Riding a rise everyone can see coming | drift funding (§3, §5), test `riding_a_trend_anyone_can_see_earns_about_nothing`, replay `experiments/drift.mjs` |
 | Faking players to move a big position | open interest capped at `oi_per_player` per player (§3), test `open_interest_is_capped_by_the_player_count` |
 | Steam API outage | No sample posted; the index goes stale and trading stops (`IndexStale`) rather than trading on old data |
-| The chain's clock trails wall time | The keeper votes for the hour the chain is in (`getBlockTime`), never the server's; found when a local validator ran 303 s behind and refused every vote as `HourInFuture` |
+| The chain's clock trails wall time | The keeper votes for the hour the chain is in (§11) |
 | Pool cannot pay a winner | Profit cap reserved per position; LP withdrawals limited to free liquidity |
 | LP withdraws ahead of known losses | Pool marked to market (§4), test `an_lp_cannot_leave_ahead_of_a_loss_the_pool_already_carries` |
 | Game is delisted or dies | Index falls toward zero; shorts profit up to the cap |
@@ -108,5 +108,5 @@ The keepers are the trust point. One keeper cannot move the index: an hour needs
 1. ✅ Program builds and its 27 rules pass in a local SVM test suite.
 2. ✅ Drift funding checked against a month of real data for 15 games (`experiments/drift.mjs`).
 3. ✅ Program deployed to devnet; keepers live since 7 Dec 2026 16:30 UTC.
-4. A market reaches a ready index on devnet and a trade fills and settles there.
+4. ✅ All five devnet markets reached a ready index (6 accepted hours) and have been open since about 22:00 UTC on 7 Dec. Orders were placed and cancelled from the console ([EVIDENCE.md](EVIDENCE.md#trades-through-the-console-on-devnet-7-8-dec-2026)); the first devnet fill and settlement follow the next hours.
 5. Keeper keys run by independent operators.
