@@ -16,6 +16,16 @@ Every game on Steam shows a public number: how many people are playing it right 
 
 It runs on Solana devnet today with five games: Counter-Strike 2, Dota 2, Rust, Wallpaper Engine and Slay the Spire 2. Anyone with a Solana wallet can open the site, get test USDC from a button, and trade.
 
+## A user story
+
+Maya is an illustration, not a real user. The numbers are real: they are the devnet trades our own test wallet made through the console on 8 December 2026 ([EVIDENCE](EVIDENCE.md#trades-through-the-console-on-devnet-7-8-dec-2026)).
+
+Maya streams Counter-Strike 2 and is sure the crowd is about to grow. At 02:36 UTC she opens PEAK, takes 1,000 test USDC from the faucet button and goes long with 100 at 2x. "Long" means she gains if the 24-hour average of players rises; "2x" means each 1% move counts double. The 0.1% fee leaves 99.90 behind the bet. Her order does not fill at the number on her screen: it fills at 03:03 UTC at 763,952.43, the first average posted after she clicked. She closes at 03:07 and the close pays out at the next hour's average, 739,107. The average fell 3.2%, so she gets 93.21 back.
+
+Her friend Theo thinks the Slay the Spire 2 crowd will fade, so he goes short with 50 at 3x. It fills at 59,426.44. The average rises 2.0% and he gets 46.93 back. Both were wrong, both got out when they chose, and the pool paid each of them exactly what the program computed.
+
+Then Maya sees Cyberpunk 2077 at 70% off on the Steam store and wants to go long on the sale crowd. She can't. The keepers saw the same discount and voted a pause, so the program refuses new positions on Cyberpunk until 01:00 UTC on 12 December, a day after the sale ends. Everyone could see that jump coming, so nobody gets to trade it against the pool. Anyone already holding a position could still close it.
+
 ## Problem
 
 A game's player count is the number gaming watches most. It decides whether a launch was a hit, whether a studio's next game gets funded, and whether a streamer's audience follows. People already bet on it: prediction markets have listed questions like "Will Lost Ark be #1 for peak players on Steam on February 25?" ($41,805 traded). But each of those is a one-off yes/no ticket. Someone has to list it, it closes on a date, and you cannot hold a view for as long as you want, add leverage, or get out at a fair price halfway.
