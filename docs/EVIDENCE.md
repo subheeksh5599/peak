@@ -75,3 +75,33 @@ Local validator running the same compiled program, with live Steam counts posted
 | Local validator clock | ran 303 s, later 14 min, behind wall time; votes were refused as `HourInFuture` until the keeper switched to the chain's clock |
 
 Devnet: program `4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F` deployed for 1.07 SOL; the same five games listed; keepers voting since 16:30 UTC. Every address and setup transaction is in [`deploy/devnet.json`](../deploy/devnet.json).
+
+## Devnet markets open (7-8 December 2026)
+
+The first accepted hour on devnet was 16:00 UTC on 7 December (unix hour 499072). With `min_samples` 6 in `deploy/params.devnet.json`, every market had an index once the 21:00 UTC hour was accepted, so all five have been open since about 22:00 UTC. Read from the live API at 02:39 UTC on 8 December (`curl -s https://peak-beta-jade.vercel.app/api/markets`):
+
+| Game | App id | Accepted hours | Last hour | 24h index | Status |
+|---|---|---|---|---|---|
+| Counter-Strike 2 | 730 | 11 | 473,523 | 790,129 | open |
+| Dota 2 | 570 | 11 | 441,973 | 726,745 | open |
+| Rust | 252490 | 11 | 65,644 | 93,746 | open |
+| Wallpaper Engine | 431960 | 11 | 56,680 | 58,659 | open |
+| Slay the Spire 2 | 2868840 | 11 | 63,587 | 58,238 | open |
+
+The index is still a mean of 11 hours, not 24, so it still carries part of the daily cycle (the 02:00 UTC counts above sit well under each index).
+
+## Trades through the console on devnet (7-8 Dec 2026)
+
+Sent from the console at https://peak-beta-jade.vercel.app/app/ by wallet `4q4b8YUVW9sMvstGC7mjJVoVNU3oMW2tLWXmHfbo5gEL`, signed by the Wallet Standard test wallet in `app/e2e/wallet-flow.mjs`. Each transaction was re-read with `getTransaction` on devnet: all have `err: null`, and the instruction is the one the program logged.
+
+| Time (UTC) | Action | Program instruction | Transaction |
+|---|---|---|---|
+| 7 Dec 19:46:39 | Pool: deposit 250 test USDC | `DepositLiquidity` | [`48D4T9pu…pCaA68a`](https://explorer.solana.com/tx/48D4T9puo8e57Rj1DMeUyT5a6BidKuFaT3vPwpNEqL5iWpvauGbcCYpbCnMZykFkSBjjv8GPfuifgMYGoCpaA68a?cluster=devnet) |
+| 7 Dec 19:46:55 | Pool: withdraw 50 shares | `WithdrawLiquidity` | [`4ZYz7Kg8…V7GegPny`](https://explorer.solana.com/tx/4ZYz7Kg8dViSb6ooyGsq6dwdaaQ36KDg4y7V7ENiZyuKeGv3o9afVEGGKKPjQrBq57J3aNu94cVkUdgWV4GegPny?cluster=devnet) |
+| 8 Dec 02:36:48 | Counter-Strike 2: long, 100 test USDC at 2x | `OpenPosition` | [`mVJEvAvq…zW96A`](https://explorer.solana.com/tx/mVJEvAvqARpXR4Vu4pqwFjf3vT3jSCyAn6W7nHJm5RT9QYGkwGfWwBc5h6rQovjXrumfbjMvqojYSf5HQtzW96A?cluster=devnet) |
+| 8 Dec 02:36:58 | Slay the Spire 2: short, 50 test USDC at 3x | `OpenPosition` | [`44oXUeRP…YyUa91Fs`](https://explorer.solana.com/tx/44oXUeRPcBxLUKGpbp5YgEP3nHUTEtNXMPTK5EfVAtUhK3XCGKVZS9Tb3wP9Rhvr2UGCuRNuEz6CT8M7YyUa91Fs?cluster=devnet) |
+| 8 Dec 02:37:11 | Dota 2: long, 20 test USDC at 1x | `OpenPosition` | [`3wUkhbtM…HccusUuad`](https://explorer.solana.com/tx/3wUkhbtMwjZL2Fx5jWgKUYuA4exrAbggaWBasH5btUfK6puqLqQWeLjt36yxNb5yVNtxKY8zzwffXs8HccusUuad?cluster=devnet) |
+| 8 Dec 02:37:40 | Dota 2 order cancelled before it filled | `CancelOrder` | [`4GcCYRp1…uJh9ZoSe`](https://explorer.solana.com/tx/4GcCYRp1XrQUvNKuQRVL1SBe7Q4aZMeUiKv5CfqG9Q64WCrhYkarAhccbfmcyqY7sM3CViKmbekLNyUSuJh9ZoSe?cluster=devnet) |
+<!-- fills and settlements: appended by the parent -->
+
+The two orders placed in the 02:00 UTC hour fill at the first index posted for 03:00 UTC; the pool page at 02:40 UTC showed their 149.85 of collateral (99.9 + 49.95 after the 0.1% open fee) and 349.65 set aside for the most they can win (199.8 + 149.85).
