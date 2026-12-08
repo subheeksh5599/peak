@@ -38,6 +38,8 @@ declare_id!("4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F");
 pub const WINDOW: usize = 24;
 pub const RING: usize = 48;
 pub const MAX_KEEPERS: usize = 5;
+/// The longest a keeper may pause new positions ahead in one vote: two weeks.
+pub const MAX_PAUSE_HOURS: i64 = 24 * 14;
 const BPS: u128 = 10_000;
 const FUNDING_SCALE: u128 = 1_000_000_000_000; // cumulative funding per unit notional, 1e12 = 100%
 const SECS_PER_DAY: u128 = 86_400;
@@ -75,6 +77,32 @@ pub mod peak {
         m.last_funding_ts = Clock::get()?.unix_timestamp;
         ctx.accounts.config.market_count += 1;
         emit!(MarketListed { app_id });
+        Ok(())
+    }
+
+    /// Creates the event guard for a listed market. Anyone may pay for it.
+    pub fn init_guard(ctx: Context<InitGuard>) -> Result<()> {
+        let g = &mut ctx.accounts.guard;
+        g.app_id = ctx.accounts.market.app_id;
+        g.until = [0; MAX_KEEPERS];
+        g.bump = ctx.bumps.guard;
+        Ok(())
+    }
+
+    /// A keeper votes to pause new positions on one market until a clock
+    /// hour, because Steam shows a free weekend, a deep sale or a switch to
+    /// free-to-play: a jump in players that is known before it happens.
+    /// `until_hour = 0` withdraws the vote. A pause holds only while
+    /// `quorum` keepers vote for it; closes, settlements and liquidations
+    /// are never paused.
+    pub fn post_event(ctx: Context<PostEvent>, until_hour: i64) -> Result<()> {
+        let now_hour = Clock::get()?.unix_timestamp / HOUR;
+        let p = ctx.accounts.config.params;
+        let k = p.keeper_slot(&ctx.accounts.keeper.key()).ok_or(PeakError::NotKeeper)?;
+        require!(until_hour == 0 || (until_hour > now_hour && until_hour <= now_hour + MAX_PAUSE_HOURS), PeakError::BadPause);
+        let g = &mut ctx.accounts.guard;
+        g.until[k] = until_hour;
+        emit!(EventVoted { app_id: g.app_id, keeper: ctx.accounts.keeper.key(), until_hour, paused_until: g.paused_until(&p) });
         Ok(())
     }
 
@@ -180,6 +208,7 @@ pub mod peak {
         require!(collateral > 0, PeakError::ZeroAmount);
         require!(leverage_bps >= BPS as u64 && leverage_bps <= p.max_leverage_bps, PeakError::Leverage);
         ctx.accounts.market.require_fresh(&p, now)?;
+        ctx.accounts.guard.require_open(&p, now)?;
 
         let fee = mul_bps(collateral, p.open_fee_bps);
         let posted = collateral.checked_sub(fee).ok_or(PeakError::ZeroAmount)?;
@@ -235,6 +264,7 @@ pub mod peak {
         require!(pos.status == Status::Pending, PeakError::WrongStatus);
         require!(m.last_hour > pos.after_hour, PeakError::WaitForNextHour);
         m.require_fresh(&p, now)?;
+        ctx.accounts.guard.require_open(&p, now)?;
         m.accrue_funding(&p, now)?;
         let before = m.skew();
         let after = before + pos.side.sign() * pos.notional as i128;
@@ -583,6 +613,37 @@ pub struct Config {
     pub lp_bump: u8,
 }
 
+/// Per-market event pause: each keeper's vote for the clock hour until
+/// which new positions are paused (0 = no pause).
+#[account]
+#[derive(InitSpace)]
+pub struct Guard {
+    pub app_id: u32,
+    pub until: [i64; MAX_KEEPERS],
+    pub bump: u8,
+}
+
+impl Guard {
+    /// The latest hour that at least `quorum` keepers agree to pause until.
+    pub fn paused_until(&self, p: &ConfigParams) -> i64 {
+        paused_until(&self.until, p.keeper_count, p.quorum)
+    }
+
+    fn require_open(&self, p: &ConfigParams, now: i64) -> Result<()> {
+        require!(now / HOUR >= self.paused_until(p), PeakError::EventPause);
+        Ok(())
+    }
+}
+
+/// The `quorum`-th largest of the first `keeper_count` votes: one keeper
+/// alone can neither pause a market nor keep it paused.
+pub fn paused_until(until: &[i64; MAX_KEEPERS], keeper_count: u8, quorum: u8) -> i64 {
+    let mut v: Vec<i64> = until[..(keeper_count as usize).min(MAX_KEEPERS)].to_vec();
+    v.sort_unstable_by(|a, b| b.cmp(a));
+    let q = quorum.max(1) as usize;
+    if v.len() < q { 0 } else { v[q - 1] }
+}
+
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Default, InitSpace)]
 pub struct Sample {
     pub hour: i64,
@@ -815,6 +876,26 @@ pub struct ListMarket<'info> {
 }
 
 #[derive(Accounts)]
+pub struct InitGuard<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    #[account(seeds = [b"market".as_ref(), market.app_id.to_le_bytes().as_ref()], bump = market.bump)]
+    pub market: Box<Account<'info, Market>>,
+    #[account(init, payer = payer, space = 8 + Guard::INIT_SPACE, seeds = [b"guard".as_ref(), market.app_id.to_le_bytes().as_ref()], bump)]
+    pub guard: Box<Account<'info, Guard>>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct PostEvent<'info> {
+    pub keeper: Signer<'info>,
+    #[account(seeds = [b"config"], bump = config.bump)]
+    pub config: Box<Account<'info, Config>>,
+    #[account(mut, seeds = [b"guard".as_ref(), guard.app_id.to_le_bytes().as_ref()], bump = guard.bump)]
+    pub guard: Box<Account<'info, Guard>>,
+}
+
+#[derive(Accounts)]
 pub struct PostSample<'info> {
     pub keeper: Signer<'info>,
     #[account(seeds = [b"config"], bump = config.bump)]
@@ -879,6 +960,8 @@ pub struct OpenPosition<'info> {
     pub config: Box<Account<'info, Config>>,
     #[account(mut, seeds = [b"market".as_ref(), market.app_id.to_le_bytes().as_ref()], bump = market.bump)]
     pub market: Box<Account<'info, Market>>,
+    #[account(seeds = [b"guard".as_ref(), market.app_id.to_le_bytes().as_ref()], bump = guard.bump)]
+    pub guard: Box<Account<'info, Guard>>,
     #[account(init, payer = owner, space = 8 + Position::INIT_SPACE,
         seeds = [b"position".as_ref(), market.key().as_ref(), owner.key().as_ref(), id.to_le_bytes().as_ref()], bump)]
     pub position: Box<Account<'info, Position>>,
@@ -907,6 +990,8 @@ pub struct Crank<'info> {
     pub config: Box<Account<'info, Config>>,
     #[account(mut, seeds = [b"market".as_ref(), market.app_id.to_le_bytes().as_ref()], bump = market.bump)]
     pub market: Box<Account<'info, Market>>,
+    #[account(seeds = [b"guard".as_ref(), market.app_id.to_le_bytes().as_ref()], bump = guard.bump)]
+    pub guard: Box<Account<'info, Guard>>,
     #[account(mut, has_one = market,
         seeds = [b"position".as_ref(), market.key().as_ref(), position.owner.as_ref(), position.id.to_le_bytes().as_ref()], bump = position.bump)]
     pub position: Box<Account<'info, Position>>,
@@ -1018,6 +1103,8 @@ impl<'info> Liquidate<'info> {
 #[event]
 pub struct MarketListed { pub app_id: u32 }
 #[event]
+pub struct EventVoted { pub app_id: u32, pub keeper: Pubkey, pub until_hour: i64, pub paused_until: i64 }
+#[event]
 pub struct SampleVoted { pub app_id: u32, pub hour: i64, pub players: u64, pub keeper: Pubkey }
 #[event]
 pub struct SampleAccepted { pub app_id: u32, pub hour: i64, pub players: u64, pub index: u64, pub projected: u64, pub samples: u8 }
@@ -1057,4 +1144,6 @@ pub enum PeakError {
     #[msg("Invalid parameters")] BadParams,
     #[msg("The position is not in the state this needs")] WrongStatus,
     #[msg("Orders fill at the next hour's price; that hour is not in yet")] WaitForNextHour,
+    #[msg("New positions on this game are paused around a Steam event (free weekend, deep sale or free-to-play switch)")] EventPause,
+    #[msg("A pause must end within two weeks, or be 0 to withdraw it")] BadPause,
 }

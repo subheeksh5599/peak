@@ -12,7 +12,7 @@ use {
     },
     anchor_spl::token::spl_token,
     litesvm::LiteSVM,
-    peak::{ConfigParams, Market, Position, Side, Status, MAX_KEEPERS},
+    peak::{ConfigParams, Guard, Market, Position, Side, Status, MAX_KEEPERS},
     solana_account::Account,
     solana_clock::Clock,
     solana_keypair::Keypair,
@@ -43,6 +43,8 @@ fn vault() -> Pubkey { pda(&[b"vault"]) }
 fn lp_mint() -> Pubkey { pda(&[b"lp"]) }
 fn market_of(app: u32) -> Pubkey { pda(&[b"market", &app.to_le_bytes()]) }
 fn market() -> Pubkey { market_of(APP) }
+fn guard_of(app: u32) -> Pubkey { pda(&[b"guard", &app.to_le_bytes()]) }
+fn guard() -> Pubkey { guard_of(APP) }
 fn position(owner: &Pubkey, id: u64) -> Pubkey {
     pda(&[b"position", market().as_ref(), owner.as_ref(), &id.to_le_bytes()])
 }
@@ -133,7 +135,33 @@ impl Env {
         let admin = self.admin.insecure_clone();
         self.send(ix, &[&admin])?;
         self.markets.push(app);
-        Ok(())
+        let ix = Instruction::new_with_bytes(
+            peak::id(),
+            &peak::instruction::InitGuard {}.data(),
+            peak::accounts::InitGuard { payer: self.admin.pubkey(), market: market_of(app), guard: guard_of(app), system_program: system_program::ID }
+                .to_account_metas(None),
+        );
+        self.send(ix, &[&admin])
+    }
+
+    /// Keeper `k` votes to pause new positions until `until_hour` (0 withdraws).
+    fn pause_vote(&mut self, k: usize, until_hour: i64) -> Result<(), String> {
+        let keeper = self.keepers[k].insecure_clone();
+        self.pause_as(&keeper, until_hour)
+    }
+
+    fn pause_as(&mut self, signer: &Keypair, until_hour: i64) -> Result<(), String> {
+        let ix = Instruction::new_with_bytes(
+            peak::id(),
+            &peak::instruction::PostEvent { until_hour }.data(),
+            peak::accounts::PostEvent { keeper: signer.pubkey(), config: config(), guard: guard() }.to_account_metas(None),
+        );
+        self.send(ix, &[signer])
+    }
+
+    fn guard(&self) -> Guard {
+        let data = self.svm.get_account(&guard()).unwrap().data;
+        Guard::try_deserialize(&mut data.as_slice()).unwrap()
     }
 
     fn set_time(&mut self, unix: i64) {
@@ -250,6 +278,7 @@ impl Env {
                 owner: who.pubkey(),
                 config: config(),
                 market: market(),
+                guard: guard(),
                 position: position(&who.pubkey(), id),
                 vault: vault(),
                 owner_token: token,
@@ -266,7 +295,7 @@ impl Env {
         let ix = Instruction::new_with_bytes(
             peak::id(),
             &peak::instruction::FillPosition {}.data(),
-            peak::accounts::Crank { cranker: self.keepers[0].pubkey(), config: config(), market: market(), position: position(owner, id) }
+            peak::accounts::Crank { cranker: self.keepers[0].pubkey(), config: config(), market: market(), guard: guard(), position: position(owner, id) }
                 .to_account_metas(None),
         );
         let k = self.keepers[0].insecure_clone();
@@ -798,4 +827,74 @@ fn the_heavier_side_pays_funding_and_a_balanced_book_pays_none() {
     env.close_settled(&a, at, 1, 100_000);
     let got = env.balance(&at);
     assert!(got < 99_900_000 && got > 98_800_000, "got {got}");
+}
+
+// ------------------------------------------------------------ event pause
+
+#[test]
+fn one_keeper_alone_cannot_pause_a_market() {
+    let mut env = Env::ready(100_000, 100_000 * USDC);
+    let until = env.hour + 48;
+    env.pause_vote(0, until).unwrap();
+    assert_eq!(env.guard().until[0], until);
+    let (t, tok) = env.user(1_000 * USDC);
+    env.open(&t, tok, 1, Side::Long, 100 * USDC, 10_000).unwrap();
+}
+
+#[test]
+fn a_quorum_pauses_new_positions_around_a_steam_event() {
+    let mut env = Env::ready(100_000, 100_000 * USDC);
+    let until = env.hour + 48;
+    env.pause_vote(0, until).unwrap();
+    env.pause_vote(1, until).unwrap();
+    let (t, tok) = env.user(1_000 * USDC);
+    err_has(env.open(&t, tok, 1, Side::Long, 100 * USDC, 10_000), "EventPause");
+}
+
+#[test]
+fn a_pause_holds_back_fills_but_never_exits() {
+    let mut env = Env::ready(100_000, 100_000 * USDC);
+    let (a, ta) = env.user(1_000 * USDC);
+    env.open_filled(&a, ta, 1, Side::Long, 100 * USDC, 20_000, 100_000);
+    let (b, tb) = env.user(1_000 * USDC);
+    env.open(&b, tb, 2, Side::Short, 100 * USDC, 10_000).unwrap();
+    let until = env.hour + 48;
+    env.pause_vote(1, until).unwrap();
+    env.pause_vote(2, until).unwrap();
+    env.sample(100_000).unwrap();
+    err_has(env.fill(&b.pubkey(), 2), "EventPause");
+    env.cancel(&b, tb, 2).unwrap();
+    assert_eq!(env.balance(&tb), 1_000 * USDC - 100_000, "a held order cancels for its collateral less the open fee");
+    env.close_settled(&a, ta, 1, 100_000);
+    let gone = env.svm.get_account(&position(&a.pubkey(), 1)).map_or(true, |acc| acc.lamports == 0);
+    assert!(gone, "the open position still closes and settles during a pause");
+}
+
+#[test]
+fn a_pause_ends_on_its_hour_or_when_a_keeper_withdraws() {
+    let mut env = Env::ready(100_000, 100_000 * USDC);
+    let (t, tok) = env.user(1_000 * USDC);
+    let until = env.hour + 2;
+    env.pause_vote(0, until).unwrap();
+    env.pause_vote(1, until).unwrap();
+    err_has(env.open(&t, tok, 1, Side::Long, 10 * USDC, 10_000), "EventPause");
+    env.pause_vote(1, 0).unwrap();
+    env.open(&t, tok, 1, Side::Long, 10 * USDC, 10_000).unwrap();
+    env.pause_vote(1, until).unwrap();
+    err_has(env.open(&t, tok, 2, Side::Long, 10 * USDC, 10_000), "EventPause");
+    env.sample(100_000).unwrap();
+    env.sample(100_000).unwrap();
+    env.open(&t, tok, 2, Side::Long, 10 * USDC, 10_000).unwrap();
+}
+
+#[test]
+fn only_keepers_pause_and_never_for_more_than_two_weeks() {
+    let mut env = Env::ready(100_000, 100_000 * USDC);
+    let stranger = Keypair::new();
+    env.svm.airdrop(&stranger.pubkey(), 1_000_000_000).unwrap();
+    let h = env.hour;
+    err_has(env.pause_as(&stranger, h + 5), "NotKeeper");
+    err_has(env.pause_vote(0, h + 24 * 14 + 1), "BadPause");
+    err_has(env.pause_vote(0, h), "BadPause");
+    env.pause_vote(0, h + 24 * 14).unwrap();
 }
