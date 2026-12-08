@@ -46,7 +46,7 @@ An illustration, not a forecast: Counter-Strike 2 alone had 984,950 people playi
 
 ## Demo beats (on the live console)
 
-1. Markets: five games with last hour's player count, the 24-hour index and open interest, all read from devnet.
+1. Markets: eight games with last hour's player count, the 24-hour index and open interest, all read from devnet. Cyberpunk 2077 reads "paused for a Steam event (70% discount)" and its order ticket refuses a new position.
 2. Counter-Strike 2: the hourly chart with the index line. Go long 2x with test USDC from the faucet button; the ticket says which hour it fills at and where it would be liquidated before you sign.
 3. The order sits pending until the keepers post the next hour, then fills at that index plus the premium. Nobody fills at the number they saw.
 4. Keepers page: every vote hour by hour, each linked to its transaction, with SteamCharts' number for the same hour beside it.
@@ -67,21 +67,25 @@ An illustration, not a forecast: Counter-Strike 2 alone had 984,950 people playi
 | Real user and problem | 7 | Gamers and streamers argue this number daily and already bet on it in one-off form; demand for a perpetual on it is unproven |
 | Working end-to-end demo | 8 | Live console on devnet: faucet, orders, cancel, pool deposit and withdraw sent from it; fills come from the hourly keeper loop. No devnet liquidation has happened yet |
 | Why it belongs on Solana | 9 | Hourly votes from three keepers, per-second funding, fills and liquidations anyone can crank, each a fraction of a cent, all enforced in the program |
-| Execution | 8 | 112 tests across program, keeper, servers and console, CI green, a month-long replay on real data, a live site; all keepers are still run by one person |
+| Execution | 8 | 133 tests across program, keeper, servers and console, CI green, a month-long replay on real data, a live site, a keyless verify script; all keepers are still run by one person |
 | **Overall** | **8** | The weak column is demand: the product works, trading volume is not shown |
 
 ## Limits
 
-- Three keeper keys and a 2-of-3 quorum, but all run by one person until others join.
+- Three keeper keys and a 2-of-3 quorum, but all run by one person until others join. Anyone can check their output with `npm run verify`, which needs no key.
 - All three keeper sources are Steam services; nothing outside Steam measures the number.
 - Devnet markets open after 6 hours of counts; mainnet would wait for the full 24.
 - Some predictability is left: the best chart-reading strategy makes up to 0.33% a trade before fees (it was 4.58%), and a day-long contrarian up to 0.73%.
 - A long, patient bot farm on a large free game can still move the index.
+- A publisher knows its own sale or free-weekend date before the store shows it. The pause cannot see that; only the open-interest cap bounds it.
+- All three keepers read the same store endpoint for events, so the event quorum is three keys on one source.
 
 ## Day-one checks
 
-1. ✅ Program builds and its rules pass in a local Solana VM (27 tests).
+1. ✅ Program builds and its rules pass in a local Solana VM (32 tests).
 2. ✅ Drift funding replayed on a month of real data.
 3. ✅ Devnet deploy; keepers live since 7 Dec 2026 16:30 UTC.
 4. ✅ All five devnet markets reached a ready index; the console places and cancels orders on devnet, and two positions filled at 03:03 UTC and settled at 04:04 UTC on 8 Dec.
-5. Keeper keys run by independent operators.
+5. ✅ Event pause live on devnet: Cyberpunk 2077 and GTA V Enhanced paused by all three keepers on 8 Dec.
+6. ✅ `npm run verify` rebuilds every index from the chain with no key; all eight matched at 05:08 UTC on 8 Dec.
+7. Keeper keys run by independent operators.
