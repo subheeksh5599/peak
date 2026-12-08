@@ -386,6 +386,28 @@
           ]
         },
         {
+          "name": "guard",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.app_id",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
           "name": "position",
           "writable": true,
           "pda": {
@@ -515,6 +537,80 @@
           }
         }
       ]
+    },
+    {
+      "name": "init_guard",
+      "docs": [
+        "Creates the event guard for a listed market. Anyone may pay for it."
+      ],
+      "discriminator": [
+        80,
+        108,
+        68,
+        230,
+        253,
+        134,
+        39,
+        155
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.app_id",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.app_id",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
     },
     {
       "name": "liquidate",
@@ -798,6 +894,28 @@
           }
         },
         {
+          "name": "guard",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.app_id",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
           "name": "position",
           "writable": true,
           "pda": {
@@ -881,6 +999,80 @@
         {
           "name": "leverage_bps",
           "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "post_event",
+      "docs": [
+        "A keeper votes to pause new positions on one market until a clock",
+        "hour, because Steam shows a free weekend, a deep sale or a switch to",
+        "free-to-play: a jump in players that is known before it happens.",
+        "`until_hour = 0` withdraws the vote. A pause holds only while",
+        "`quorum` keepers vote for it; closes, settlements and liquidations",
+        "are never paused."
+      ],
+      "discriminator": [
+        206,
+        156,
+        148,
+        33,
+        132,
+        68,
+        71,
+        112
+      ],
+      "accounts": [
+        {
+          "name": "keeper",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "guard.app_id",
+                "account": "Guard"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "until_hour",
+          "type": "i64"
         }
       ]
     },
@@ -1201,6 +1393,19 @@
       ]
     },
     {
+      "name": "Guard",
+      "discriminator": [
+        54,
+        187,
+        84,
+        137,
+        192,
+        15,
+        74,
+        248
+      ]
+    },
+    {
       "name": "Market",
       "discriminator": [
         219,
@@ -1228,6 +1433,19 @@
     }
   ],
   "events": [
+    {
+      "name": "EventVoted",
+      "discriminator": [
+        29,
+        250,
+        247,
+        178,
+        40,
+        67,
+        120,
+        190
+      ]
+    },
     {
       "name": "LiquidityMoved",
       "discriminator": [
@@ -1451,6 +1669,16 @@
       "code": 6020,
       "name": "WaitForNextHour",
       "msg": "Orders fill at the next hour's price; that hour is not in yet"
+    },
+    {
+      "code": 6021,
+      "name": "EventPause",
+      "msg": "New positions on this game are paused around a Steam event (free weekend, deep sale or free-to-play switch)"
+    },
+    {
+      "code": 6022,
+      "name": "BadPause",
+      "msg": "A pause must end within two weeks, or be 0 to withdraw it"
     }
   ],
   "types": [
@@ -1616,6 +1844,59 @@
           {
             "name": "max_staleness_secs",
             "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "EventVoted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "app_id",
+            "type": "u32"
+          },
+          {
+            "name": "keeper",
+            "type": "pubkey"
+          },
+          {
+            "name": "until_hour",
+            "type": "i64"
+          },
+          {
+            "name": "paused_until",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Guard",
+      "docs": [
+        "Per-market event pause: each keeper's vote for the clock hour until",
+        "which new positions are paused (0 = no pause)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "app_id",
+            "type": "u32"
+          },
+          {
+            "name": "until",
+            "type": {
+              "array": [
+                "i64",
+                5
+              ]
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
           }
         ]
       }
