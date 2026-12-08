@@ -23,6 +23,7 @@ An illustration, not a forecast: Counter-Strike 2 alone had 984,950 people playi
 1. **The count swings every day.** Measured on 7 December 2026: Counter-Strike 2's spot count moved 162.6% between its quietest and busiest hour, PUBG's 800.7%. A perp on the raw count pays whoever trades the clock.
 2. **The count can be farmed.** Free idle games whose items sell on the Steam market have reached Steam's top 10 with half or more of their count made of bots.
 3. **A pool has to be able to pay.** A new release can multiply its audience several times in a week.
+4. **Some jumps are on the calendar.** A free weekend or a deep sale brings players in on a date the Steam store shows in advance, while a 24-hour average only catches up over the next day. Whoever trades first takes that move from the pool.
 
 ## The mechanism
 
@@ -35,6 +36,7 @@ An illustration, not a forecast: Counter-Strike 2 alone had 984,950 people playi
 7. **The LP pool is the counterparty** and keeps each open position's maximum payout set aside. LPs cannot withdraw it.
 8. **The heavier side pays funding to the pool** in proportion to the imbalance.
 9. **Anyone can liquidate** a position under maintenance margin for a fee; the trader gets back what is left.
+10. **New positions pause around a known Steam event.** Every pass the keepers read Steam's store. On a free weekend, a discount of 50% or more (the devnet setting) or a paid game going free-to-play, each keeper votes a pause until a day after the event ends, at most 14 days ahead. While 2 of 3 votes are in the future the program refuses new positions and fills; closes, settlements, liquidations and cancels never stop. It fired for real on 8 December: Cyberpunk 2077 at 70% off and GTA V Enhanced at 50% off, paused by all three keepers.
 
 ## Why Solana
 
