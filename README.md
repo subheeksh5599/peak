@@ -4,12 +4,14 @@
 
 ### Go long or short on how many people are playing a game.
 
-[![Stage](https://img.shields.io/badge/stage-live%20on%20devnet,%20app%20not%20built-f59e0b)](#live-status)
-![Tests](https://img.shields.io/badge/tests-43%20passing-2ecc71)
+[![Stage](https://img.shields.io/badge/stage-live%20on%20devnet%20·%20console%20live-2ecc71)](#live-status)
+[![Tests](https://img.shields.io/badge/tests-112%20passing-2ecc71)](#tests)
+[![CI](https://github.com/subheeksh5599/peak/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/subheeksh5599/peak/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
-![Stack](https://img.shields.io/badge/Solana%20·%20Anchor%201.2%20·%20Steam%20Web%20API%20·%20Node-14151a)
+![Stack](https://img.shields.io/badge/Solana%20·%20Anchor%201.2%20·%20React%2019%20·%20Steam%20Web%20API-14151a)
 
-[![Run it](https://img.shields.io/badge/▶-run%20the%20tests-2563eb)](#-see-it-in-one-command)
+[![Open the console](https://img.shields.io/badge/▶-open%20the%20console-2563eb)](https://peak-beta-jade.vercel.app/app/)
+[![Try it](https://img.shields.io/badge/judges-try%20it%20in%203%20minutes-2563eb)](#for-judges-try-it-in-3-minutes)
 [![Honesty table](https://img.shields.io/badge/honesty-status%20table-6b7280)](#whats-real-vs-pending--the-honesty-table)
 [![Design](https://img.shields.io/badge/docs-design-111827)](docs/DESIGN.md)
 [![Evidence](https://img.shields.io/badge/docs-evidence-111827)](docs/EVIDENCE.md)
@@ -17,7 +19,7 @@
 
 </div>
 
-> **Status: the program is live on Solana devnet and the keepers have been posting real Steam counts since 7 December 2026, 16:30 UTC.** Program [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet). Five markets, listed by the listing rule from that hour's Steam chart. A market starts trading once it has 6 accepted hours. Trading works today from the command line (`scripts/trade.mjs`); the web app is not built. The program's rules pass 27 tests in a local Solana VM and the keeper code passes 16, 5 of them against Steam's live data.
+> **Status: live on Solana devnet, and anyone with a wallet can trade it at https://peak-beta-jade.vercel.app/app/.** Five markets (Counter-Strike 2, Dota 2, Rust, Wallpaper Engine, Slay the Spire 2) have been open since about 22:00 UTC on 7 December 2026, once each had 6 accepted hours. Three keepers have posted Steam's player counts every hour since 16:30 UTC that day. The console hands out test USDC, places and closes orders, and moves pool liquidity, all against program [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet). 112 tests pass: 27 program rules in a local Solana VM, 74 keeper and server tests (10 of them against Steam's live data) and 11 console tests.
 
 Every game on Steam has a public number: how many people are playing it right now. Counter-Strike 2 had 1,069,335 at 15:18 UTC on 7 December 2026. PEAK turns that number into a market. Think a new release is about to take off? Go long. Think a hyped game is dead in two weeks? Go short. Players, streamers and studios argue about this every day. PEAK lets them put a price on it, with leverage, and get out whenever they want.
 
@@ -30,17 +32,18 @@ the PEAK index  = the mean of the last 24 hourly counts, computed on chain: wors
 
 | Surface | Status | The evidence |
 |---|---|---|
-| On-chain program `programs/peak` (index, pool, positions, funding, liquidation) | **Built, tested locally** | 27 rule tests in `programs/peak/tests/rules.rs`, LiteSVM |
-| Index, cross-check, breaker and listing rule `keeper/src/index.mjs` | **Built, tested** | 7 unit tests in `keeper/test/index.test.mjs` |
-| Steam and SteamCharts readers `keeper/src/steam.mjs` | **Live** | 5 tests against the real APIs in `keeper/test/live.test.mjs` |
-| Risk numbers measured on live data | **Done** | `experiments/measure.mjs`, results in [EVIDENCE.md](docs/EVIDENCE.md#live-data-re-run-experimentsmeasuremjs-to-reproduce-values-move-every-hour) |
+| Trading console (`app/`) | **Live** at [peak-beta-jade.vercel.app/app/](https://peak-beta-jade.vercel.app/app/) | Markets, market page with chart and order ticket, Positions, Pool, Keepers; console trades on devnet with transaction links in [EVIDENCE.md](docs/EVIDENCE.md#trades-through-the-console-on-devnet-7-8-dec-2026) |
+| Site on Vercel (`web/`) | **Live**: landing at [/](https://peak-beta-jade.vercel.app), console at `/app/` | `/api/*` is rewritten to the backend box (`web/vercel.json`) |
 | Program on devnet | **Live** | [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet); addresses and setup transactions in [`deploy/devnet.json`](deploy/devnet.json) |
-| Three keepers voting every hour from three sources `keeper/src/run.mjs` | **Live** since 7 Dec 2026 16:30 UTC, pass every 5 minutes on an always-on server | each keeper's votes are on chain, e.g. keeper 0 [`24B7p3yC…CGwh`](https://explorer.solana.com/address/24B7p3yCQ56KEK6wEqDTDqG2R5xjQk5njj27BMCjCGwh?cluster=devnet) |
-| Crank for fills and settlements, liquidation bot | **Live** in the same process | `filled` / `settled` / `liquidated` lines in the keeper log |
-| Read API for the app (markets, keeper log, audit against SteamCharts) `keeper/src/api.mjs` | **Live** next to the keeper | `GET /api/health`, `/api/markets`, `/api/log`, `/api/audit` |
-| Command-line trading `scripts/trade.mjs` | **Built**, used on a local validator and devnet | see [Run it on devnet](#run-it-on-devnet) |
-| Full trade lifecycle with live Steam counts | **Done on a local validator** (devnet markets open after 6 hours) | open → keeper fills at the next hour (CS2 long at 988,534.56 = index 987,548 + 0.0999% premium) → close → keeper settles; cancel refunds 19.98 of 20; trader got 161.97 back on 149.85 posted |
-| Trading app | **Not built** | nothing yet |
+| Five markets | **Open** since about 22:00 UTC, 7 Dec 2026 | 11 accepted hours each at 02:39 UTC on 8 Dec (`curl -s https://peak-beta-jade.vercel.app/api/markets`) |
+| Three keepers voting every hour `keeper/src/run.mjs` | **Live** since 7 Dec 2026 16:30 UTC, one pass every 5 minutes | keeper 0: Steam's per-game count; keeper 1: Steam's top-100 chart; keeper 2: the Steam Community hub's in-game count. Every vote is on chain, e.g. keeper 0 [`24B7p3yC…CGwh`](https://explorer.solana.com/address/24B7p3yCQ56KEK6wEqDTDqG2R5xjQk5njj27BMCjCGwh?cluster=devnet) |
+| SteamCharts audit | **Live**: one `audit` line per closed hour | Keepers page, "SteamCharts after" column; `GET /api/audit` |
+| Crank for fills and settlements | **Live** in the keeper process | the first devnet fills are due at the 03:00 UTC hour on 8 Dec (orders in [EVIDENCE.md](docs/EVIDENCE.md#trades-through-the-console-on-devnet-7-8-dec-2026)) |
+| Liquidation bot | **Built, not yet seen firing on devnet** | simulates every filled position each pass and sends the ones the program accepts |
+| Read API `keeper/src/api.mjs` | **Live** | [`/api/health`](https://peak-beta-jade.vercel.app/api/health), [`/api/markets`](https://peak-beta-jade.vercel.app/api/markets), `/api/pool`, `/api/positions`, `/api/history`, `/api/log`, `/api/audit`, `/api/config` |
+| Test-USDC faucet `keeper/src/faucet.mjs` | **Live** | [`GET /api/faucet`](https://peak-beta-jade.vercel.app/api/faucet): 1,000 test USDC and 0.02 SOL per claim, 0.5 SOL a day in total |
+| CI `.github/workflows/tests.yml` | **Green**: three jobs (keeper, program, console) | [run 47915569444](https://github.com/subheeksh5599/peak/actions/runs/47915569444) |
+| Risk numbers measured on live data | **Done** | `experiments/measure.mjs`, `experiments/drift.mjs`, results in [EVIDENCE.md](docs/EVIDENCE.md#live-data-re-run-experimentsmeasuremjs-to-reproduce-values-move-every-hour) |
 
 ## The 20-second pitch
 
@@ -54,8 +57,11 @@ The count is public, so a market on it has to stop people trading what they can 
 
 - [Live status](#live-status)
 - [The 20-second pitch](#the-20-second-pitch)
+- [For judges: try it in 3 minutes](#for-judges-try-it-in-3-minutes)
+- [Screenshots](#screenshots)
 - [▶ See it in one command](#-see-it-in-one-command)
-- [Run it on devnet](#run-it-on-devnet)
+- [Run it on devnet from the command line](#run-it-on-devnet-from-the-command-line)
+- [Run it locally](#run-it-locally)
 - [What PEAK is NOT](#what-peak-is-not)
 - [The problem I set out to solve](#the-problem-i-set-out-to-solve)
 - [What I built](#what-i-built)
@@ -66,47 +72,177 @@ The count is public, so a market on it has to stop people trading what they can 
 - [Engineering decisions & the traps that taught me something](#engineering-decisions--the-traps-that-taught-me-something)
 - [What's real vs pending — the honesty table](#whats-real-vs-pending--the-honesty-table)
 - [Attack → test](#attack--test)
+- [The app](#the-app)
 - [Limitations](#limitations)
+- [Security](#security)
 - [Tech stack](#tech-stack)
 - [Project layout](#project-layout)
-- [Build plan](#build-plan)
+- [How I'd deploy it](#how-id-deploy-it)
 - [Tests](#tests)
+- [Credits](#credits)
 - [License](#license)
+
+## For judges: try it in 3 minutes
+
+Nothing to install beyond a Solana wallet (Phantom, Solflare or Backpack). Set the wallet to devnet.
+
+| Open this | What you see |
+|---|---|
+| [peak-beta-jade.vercel.app/app/](https://peak-beta-jade.vercel.app/app/) | the five markets with last hour's count, the 24-hour index and open interest |
+| [Keepers page](https://peak-beta-jade.vercel.app/app/#/keepers) | every keeper vote, hour by hour, each linked to its devnet transaction, with SteamCharts' number for the same hour beside it |
+| [/api/markets](https://peak-beta-jade.vercel.app/api/markets) | the same market data as JSON, read from the chain |
+| [The program on the explorer](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet) | every vote, order and fill as it lands |
+
+Then trade:
+
+1. Click **Connect wallet** (top right) and approve.
+2. Click **Get test USDC**. The faucet sends 1,000 test USDC, plus 0.02 SOL for fees if the wallet has less than that.
+3. On **Markets**, pick a game, e.g. Counter-Strike 2.
+4. Choose **Long: players rise** or **Short: players leave**, type the collateral, drag **Leverage** (1x to 3x). The ticket shows the fee, size, the hour it **Fills at**, the price it would be **Liquidated near** and the **Most it can win**.
+5. Click **Go long Counter-Strike 2** and sign. The console first simulates the transaction; if the program would refuse it, you see the program's own error and nothing is sent. A sent order shows "Long order placed: fills at the 03:00 UTC price" (the next hour).
+6. Open **Positions**. The order is pending until the keeper posts the next hour, then it shows entry, mark, profit, worth and **Liquidated at**. **Cancel** a pending order (collateral back, fee kept) or **Close** an open one (it pays out at the next hour's index).
+7. On **Pool**, **Deposit** test USDC for pool shares at the pool's marked-to-market price, or **Withdraw**.
+
+If something is off: the faucet gives each wallet one claim per 24 hours and each address three a day, and stops sending SOL after 0.5 SOL in a day (test USDC still flows). An order placed late in an hour fills a few minutes after the next hour starts, when the keepers' pass lands.
+
+## Screenshots
+
+Captured from the live console at 02:40 UTC on 8 December 2026 (files in `docs/screens/`).
+
+**Markets**: five of five open, pool value 100,200.17 test USDC, last hour posted 02:00 UTC. Counter-Strike 2 at 473,523 players that hour against a 24-hour index of 790,129.
+
+![Markets page](docs/screens/markets.png)
+
+**Counter-Strike 2**: hourly counts since 16:00 UTC with the index line, and the order ticket. 100 test USDC at 2x is a size of 199.8, fills at the 03:00 UTC index, liquidated near 474,077.
+
+![Counter-Strike 2 market page](docs/screens/market.png)
+
+**Pool**: 100,350.02 in the vault, 149.85 of traders' collateral and 349.65 set aside for the most the two open orders can win, leaving 99,850.52 free to withdraw.
+
+![Pool page](docs/screens/pool.png)
 
 ## ▶ See it in one command
 
-The keeper and index tests, including five against Steam's live API (network only, no key, no wallet):
+The keeper, faucet, read API and static-server tests, including ten against Steam's live services (network only, no key, no wallet):
 
 ```
 $ npm test
 
 > peak@0.1.0 test
-> node --test keeper/test/
+> node --test 'keeper/test/*.test.mjs'
 
-✔ hourly keeps the last reading of each hour inside the window (0.654ms)
-✔ rolling index refuses to quote a thin window (0.099125ms)
-✔ rolling index cancels a daily cycle (0.50225ms)
-✔ cross-check refuses stale history and disagreeing sources (0.080416ms)
-✔ breaker holds a one-hour spike and drops it when the next hour does not confirm (0.068292ms)
-✔ breaker accepts a launch spike once the next hour confirms it (0.04375ms)
-✔ listing refuses free games that idle accounts could prop up (0.06125ms)
-✔ Steam returns a live count for Counter-Strike 2 (94.603417ms)
-✔ Steam's top-100 chart lists 100 games (365.931708ms)
-✔ store facts mark Counter-Strike 2 as free to play (403.208459ms)
-✔ SteamCharts history yields a full 24-hour index for Counter-Strike 2 (319.676291ms)
-✔ Steam's live count and the latest SteamCharts hour agree (268.663583ms)
-✔ each keeper votes its own source, only for readings taken in that hour (0.393584ms)
-✔ a missing or zero reading is no vote (0.06575ms)
-✔ a keeper does not vote twice, nor for an hour the chain already closed (0.06775ms)
-✔ the audit compares the accepted count with the independent hourly record (0.754584ms)
-ℹ tests 16
+✔ tail: missing file is empty (0.480209ms)
+✔ tail: newest `limit` lines, newest last, junk lines skipped (0.285334ms)
+✔ tail: the line cut by the read window is dropped, even when the fragment parses (0.161916ms)
+✔ scan: every matching line of the whole file (0.23475ms)
+✔ paramsOut: numbers stay numbers, big values become strings, keepers trimmed to keeperCount (0.8605ms)
+✔ marketOut: warming up until the first index, with n/m hours (0.149416ms)
+✔ marketOut: a held jump pauses trading (0.08775ms)
+✔ marketOut: open while the index is fresh, stale after maxStalenessSecs (0.095708ms)
+✔ marketOut: listing name or a fallback, strings for money, OI cap = index * oiPerPlayer (0.108166ms)
+▶ HTTP routes
+  ✔ health: ok when the last pass is recent (7.834ms)
+  ✔ history: accepted and held hours for one app only (1.300916ms)
+  ✔ history: 400 without appId (0.744917ms)
+  ✔ audit: one app, or every app without appId (0.970959ms)
+  ✔ log: passes filtered out, limit applied before the filter (0.811041ms)
+  ✔ positions: 400 for a bad or missing owner (0.810542ms)
+  ✔ markets: read from the chain once, then cached (1.639792ms)
+  ✔ 405 for POST, 204 for OPTIONS, 404 for an unknown route (1.504375ms)
+✔ HTTP routes (17.720584ms)
+✔ HTTP: chain failures are 502, health not ok when the log is silent (2.508542ms)
+✔ HTTP: positions are read from the chain once per cache window, whichever owner asks (2.0475ms)
+✔ a wallet claims once a day (0.360583ms)
+✔ one address cannot claim for many wallets (0.0605ms)
+✔ SOL stops at the daily cap; test USDC still flows (0.249625ms)
+✔ a wallet that already has fee money gets no SOL (0.042125ms)
+✔ behind the proxy the address is the entry the proxy appended, not one the client wrote (0.064917ms)
+✔ expired wallet locks are dropped at the day boundary; live ones stay (0.049625ms)
+✔ the state file is replaced whole (0.515958ms)
+✔ a failed SOL send still counts the claim, so the wallet cannot mint again (0.261417ms)
+✔ a failed mint records nothing (0.0715ms)
+✔ a full claim sends SOL and counts it (0.088375ms)
+✔ IPv6 addresses count per /64, so one connection cannot rotate through its prefix (0.220417ms)
+✔ claims run one at a time and a full queue answers 503 instead of growing (0.129958ms)
+✔ hourly keeps the last reading of each hour inside the window (0.518709ms)
+✔ rolling index refuses to quote a thin window (0.076167ms)
+✔ rolling index cancels a daily cycle (0.501708ms)
+✔ cross-check refuses stale history and disagreeing sources (0.062875ms)
+✔ breaker holds a one-hour spike and drops it when the next hour does not confirm (0.058792ms)
+✔ breaker accepts a launch spike once the next hour confirms it (0.037084ms)
+✔ listing refuses free games that idle accounts could prop up (0.045666ms)
+✔ Steam returns a live count for Counter-Strike 2 (168.946542ms)
+✔ Steam's top-100 chart lists 100 games (505.062875ms)
+✔ store facts mark Counter-Strike 2 as free to play (353.188ms)
+✔ SteamCharts history yields a full 24-hour index for Counter-Strike 2 (349.888625ms)
+✔ Steam's live count and the latest SteamCharts hour agree (46.109792ms)
+✔ Steam Community hub counts players in game for app 730, within 10% of Steam live (679.655166ms)
+✔ Steam Community hub counts players in game for app 570, within 10% of Steam live (1246.288709ms)
+✔ Steam Community hub counts players in game for app 252490, within 10% of Steam live (420.680042ms)
+✔ Steam Community hub counts players in game for app 431960, within 10% of Steam live (488.726167ms)
+✔ Steam Community hub counts players in game for app 2868840, within 10% of Steam live (409.770208ms)
+✔ scan reads logrotate copies oldest first, then the live file (1.414917ms)
+✔ scan still reads the rotated copies while the live file is missing (0.240583ms)
+✔ recent reaches into yesterday when the live file was just truncated (0.366791ms)
+✔ fill price matches the program on the first local fill (CS2 long, 988,534.560452) (0.332333ms)
+✔ fill price matches the rule tests: crowded side pays more, premium capped (0.058083ms)
+✔ a long is valued as the rule test pays it: 129.537 USDC after +15% and four hours of funding (0.486042ms)
+✔ drift funding: a long pays while the target sits above the index (0.047542ms)
+✔ the liquidation price is where equity meets maintenance (0.11075ms)
+✔ pool value subtracts what open positions are winning (0.077458ms)
+✔ / serves the landing page as html (6.453166ms)
+✔ /app redirects to /app/, which serves the console (1.351375ms)
+✔ unknown files are 404 (0.434291ms)
+✔ path traversal out of the root is 403 (0.737083ms)
+✔ a sibling directory sharing the root prefix is not served (0.299791ms)
+✔ a malformed escape is a 400, and the server keeps serving (0.616875ms)
+✔ /api/* is forwarded to the API with query, client address and status (7.545041ms)
+✔ /api/faucet POST goes to the faucet with its body; upstream status passes through (2.2005ms)
+✔ an unreachable upstream is a 502 (0.850042ms)
+✔ each keeper votes its own source, only for readings taken in that hour (0.408458ms)
+✔ the vote order rotates each hour, so every source is in the deciding pair two hours in three (1.030042ms)
+✔ the community hub count is parsed from the page, or null when the page shows none (0.1695ms)
+✔ a missing or zero reading is no vote (0.046792ms)
+✔ a keeper does not vote twice, nor for an hour the chain already closed (0.056ms)
+✔ the audit compares the accepted count with the independent hourly record (0.0855ms)
+✔ a restart reseeds the audited hours from the log, newest hour per app (0.069541ms)
+ℹ tests 74
 ℹ suites 0
-ℹ pass 16
+ℹ pass 74
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 1493.61625
+ℹ duration_ms 4713.854708
+```
+
+The console's unit tests (number formats, and how a program refusal is turned into a message):
+
+```
+$ cd app && npm test
+
+> peak-app@0.1.0 test
+> node --test 'test/*.test.mjs'
+
+✔ usdc: base units to two decimals with separators, dash for missing (7.693792ms)
+✔ signedUsdc: explicit sign with a real minus, never −0.00 (0.14525ms)
+✔ players: whole numbers with separators, dash on 0 and null (0.066209ms)
+✔ price: players x 1e6 shown as players with two decimals (0.05975ms)
+✔ pct: signed with a real minus, zero unsigned, never −0.00% (0.054041ms)
+✔ bps, hourLabel, ago, short (0.510833ms)
+✔ an Anchor error becomes its message and code (0.363292ms)
+✔ an error line without a message falls back to the whole line (0.080208ms)
+✔ insufficient funds or lamports reads as a balance problem (0.067375ms)
+✔ the first Error Code line wins over an insufficient-funds line (0.035042ms)
+✔ no logs: the raw error, as given or as JSON, with no code (0.228167ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 55.214417
 ```
 
 The program's rules, run against the compiled program in a local Solana VM (needs the Solana and Anchor toolchains; run `anchor build` first):
@@ -115,34 +251,34 @@ The program's rules, run against the compiled program in a local Solana VM (need
 $ cargo test -p peak --test rules
 running 27 tests
 test a_keeper_cannot_vote_twice_or_be_a_stranger ... ok
-test a_sample_for_the_same_hour_or_a_future_hour_is_refused ... ok
 test a_position_the_pool_cannot_cover_is_refused ... ok
-test a_lying_keeper_is_outvoted_by_the_median ... ok
 test a_one_hour_spike_is_held_and_blocks_trading_until_the_next_hour_settles_it ... ok
-test a_healthy_position_cannot_be_liquidated ... ok
-test an_order_fills_at_the_next_hours_price_not_the_one_the_trader_saw ... ok
-test a_short_is_paid_when_players_leave ... ok
+test a_sample_for_the_same_hour_or_a_future_hour_is_refused ... ok
 test a_long_is_paid_its_share_of_the_rise_in_players ... ok
+test a_lying_keeper_is_outvoted_by_the_median ... ok
+test an_order_fills_at_the_next_hours_price_not_the_one_the_trader_saw ... ok
+test a_healthy_position_cannot_be_liquidated ... ok
 test an_lp_cannot_leave_ahead_of_a_loss_the_pool_already_carries ... ok
 test an_unfilled_order_can_be_cancelled_for_its_collateral ... ok
 test an_unfilled_order_cannot_be_liquidated ... ok
+test a_short_is_paid_when_players_leave ... ok
 test index_is_the_mean_of_accepted_hourly_samples_once_enough_exist ... ok
-test every_listed_market_must_be_counted_when_pricing_lp_shares ... ok
 test closing_also_waits_for_the_next_hour ... ok
-test one_keeper_alone_cannot_move_the_index ... ok
+test every_listed_market_must_be_counted_when_pricing_lp_shares ... ok
 test joining_the_crowded_side_costs_more_than_joining_first ... ok
+test one_keeper_alone_cannot_move_the_index ... ok
 test liquidity_backing_open_positions_cannot_be_withdrawn ... ok
 test open_interest_is_capped_by_the_player_count ... ok
 test one_owner_can_hold_several_positions_in_one_market ... ok
 test liquidation_pays_the_liquidator_a_fee_and_returns_the_rest_to_the_trader ... ok
-test the_premium_is_capped ... ok
 test trading_stops_when_the_index_goes_stale ... ok
+test the_premium_is_capped ... ok
 test profit_never_exceeds_the_reserve_the_pool_set_aside ... ok
 test riding_a_trend_anyone_can_see_earns_about_nothing ... ok
 test the_drift_target_ignores_the_daily_cycle ... ok
 test the_heavier_side_pays_funding_and_a_balanced_book_pays_none ... ok
 
-test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
 ```
 
 Whether a chart reader can still beat the market, replayed on a month of real hourly data for 15 games (`npm run drift`). Each cell is the average result per trade of going with today-versus-yesterday, filled at the next hour, before the 20 bps round-trip fee and the premium:
@@ -186,9 +322,9 @@ Listed | players now | 24h index | daily swing of a spot reading | worst 1h inde
   Phantom Blade Zero | 71,579 | 34,993 | 503.4% | 8.22% | 729
 ```
 
-## Run it on devnet
+## Run it on devnet from the command line
 
-Everything below sends real devnet transactions to the deployed program. Copy `.env.example` to `.env` and set `SOLANA_RPC_URL=https://api.devnet.solana.com` and `PEAK_TRADER_KEY` (any keypair with a little devnet SOL).
+The console is the easy way in. The same instructions can be sent from a terminal. Copy `.env.example` to `.env` and set `SOLANA_RPC_URL=https://api.devnet.solana.com` and `PEAK_TRADER_KEY` (any keypair with a little devnet SOL; claim test USDC for it on the console or with `POST /api/faucet`).
 
 ```bash
 npm run trade -- markets                        # every market: samples, index, drift target, open interest
@@ -198,10 +334,6 @@ npm run trade -- close 730 <id>                 # settles at the first price aft
 npm run trade -- deposit 500                    # provide liquidity at the pool's marked-to-market value
 ```
 
-Test USDC is a mint the admin controls (`faucet` command, admin key only); the app will hand it out from a page.
-
-To run your own copy from scratch: `anchor build`, deploy, then `npm run setup` (creates the test USDC mint, calls `init_config` with [`deploy/params.devnet.json`](deploy/params.devnet.json), lists games that pass the listing rule on the live chart, funds the keepers, seeds liquidity) and `npm run keeper`. `deploy/keeper-vps.sh` puts the keeper and the read API on a Linux box under pm2.
-
 What one keeper pass looks like on devnet (`/var/log/peak/keeper.jsonl`, trimmed):
 
 ```
@@ -209,6 +341,29 @@ What one keeper pass looks like on devnet (`/var/log/peak/keeper.jsonl`, trimmed
 {"event":"vote","appId":2868840,"hour":499072,"keeper":1,"source":"steam-top-chart","players":81644,"tx":"…"}
 {"event":"hour-accepted","appId":2868840,"hour":499072,"sample":79219,"held":0,"samples":1}
 ```
+
+## Run it locally
+
+The console in dev mode, pointed at the live backend (or your own):
+
+```bash
+cd app && npm install
+PEAK_API_ORIGIN=https://peak-beta-jade.vercel.app PEAK_FAUCET_ORIGIN=https://peak-beta-jade.vercel.app npm run dev
+# Vite proxies /api to PEAK_API_ORIGIN and /api/faucet to PEAK_FAUCET_ORIGIN; open http://localhost:5173/app/
+```
+
+Your own backend (needs `.env` filled from `.env.example`):
+
+```bash
+npm install
+npm run keeper                                  # three keeper keys vote, crank fills and settlements, liquidate
+node --env-file=.env keeper/src/api.mjs         # read API on PEAK_API_PORT
+node --env-file=.env keeper/src/faucet.mjs      # test-USDC faucet on PEAK_FAUCET_PORT
+(cd app && npm run build)                       # builds the console and publishes it into web/app
+PEAK_WEB_PORT=8080 PEAK_API_ORIGIN=http://127.0.0.1:<api port> PEAK_FAUCET_ORIGIN=http://127.0.0.1:<faucet port> node scripts/serve.mjs
+```
+
+`scripts/serve.mjs` serves `web/` (landing at `/`, console at `/app/`) and forwards `/api/*` the same way Vercel does in production. A full deployment from scratch: `anchor build`, deploy, then `npm run setup` (creates the test USDC mint, calls `init_config` with [`deploy/params.devnet.json`](deploy/params.devnet.json), lists games that pass the listing rule on the live chart, funds the keepers, seeds liquidity, hands the mint authority to the faucet key). The deploy commands are in [How I'd deploy it](#how-id-deploy-it).
 
 ## What PEAK is NOT
 
