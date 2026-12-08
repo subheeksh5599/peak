@@ -85,6 +85,25 @@ export async function topChart() {
 }
 
 /** Store facts the listing rules need: name, free-to-play, genres, release date. */
+/**
+ * Store state for several apps at once, from Steam's store browse service:
+ * whether each is free, any running discount (with its end time) and any
+ * free weekend. These are the events that move a player count by a date
+ * that is known before it happens.
+ */
+export async function storeItems(appIds) {
+  const input = {
+    ids: appIds.map((appid) => ({ appid })),
+    context: { language: 'english', country_code: 'US' },
+    data_request: { include_all_purchase_options: true },
+  };
+  const url = `https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`;
+  const body = await getJson(url);
+  const items = body?.response?.store_items;
+  if (!Array.isArray(items)) throw new Error('Steam store browse service returned no items');
+  return new Map(items.filter((i) => i.appid).map((i) => [i.appid, i]));
+}
+
 export async function storeFacts(appId) {
   const url = `${STEAM_STORE}/appdetails?appids=${appId}`;
   const body = await getJson(url);
