@@ -8,7 +8,7 @@ A game's live player count is the number gaming watches most. It is public, it u
 
 Nobody has built a market on the count itself. A GitHub search for six phrasings of the idea returned nothing ([EVIDENCE.md](EVIDENCE.md#neighbours)).
 
-## Why it cannot simply be done with the raw number
+## Why the raw number cannot be traded as it is
 
 1. **The count swings every day.** Measured on 7 December 2026: Counter-Strike 2's spot count moved 162.6% between its quietest and busiest hour, PUBG's 800.7%. A perp on the raw count pays whoever trades the clock.
 2. **The count can be farmed.** Free idle games whose items sell on the Steam market have reached Steam's top 10 with half or more of their count made of bots.
