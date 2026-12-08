@@ -129,3 +129,20 @@ Sent from the console at https://peak-beta-jade.vercel.app/app/ by wallet `4q4b8
 The wallet held 649.98 test USDC with both positions open and 790.117099 after both settlements. Both bets lost: Counter-Strike 2's 24-hour average fell 3.2% and Slay the Spire 2's rose 2.0%. The payouts are read from each settlement's token balance change on chain. A second wallet (`EygDkCJC…TpM`) also had a Counter-Strike 2 long filled in the 03:00 pass (tx [`4fV23Ctt…bLaLc`](https://explorer.solana.com/tx/4fV23CttseqTNiTwVECfdB3dd6h5AQvpV8tasEMEfgZ5RM5isxoCivpDb385p1ihCQ1GkUHTfErwGHqdgPLDbaLc?cluster=devnet)); it is not one of my keys.
 
 The two orders placed in the 02:00 UTC hour fill at the first index posted for 03:00 UTC; the pool page at 02:40 UTC showed their 149.85 of collateral (99.9 + 49.95 after the 0.1% open fee) and 349.65 set aside for the most they can win (199.8 + 149.85).
+
+## Eight markets (8 December 2026)
+
+Setup listed three more games at 05:00 UTC on 8 December, after they passed the listing rule on that morning's chart: Call of Duty (1938090, 67,384 players at listing), Cyberpunk 2077 (1091500, 52,354) and Grand Theft Auto V Enhanced (3240220, 51,351). All three are paid games. Their listing transactions are in [`deploy/devnet.json`](../deploy/devnet.json). Setup refused dozens of other games on the same chart as too small, or as free and fakeable.
+
+Read at 05:07 UTC (`curl -s https://peak-beta-jade.vercel.app/api/markets`):
+
+| Game | App id | Accepted hours | Last hour | 24h index | Status |
+|---|---|---|---|---|---|
+| Counter-Strike 2 | 730 | 14 | 469,342 | 719,838 | open |
+| Dota 2 | 570 | 14 | 439,614 | 663,324 | open |
+| Rust | 252490 | 14 | 57,285 | 86,521 | open |
+| Wallpaper Engine | 431960 | 14 | 68,974 | 59,843 | open |
+| Slay the Spire 2 | 2868840 | 14 | 77,907 | 61,878 | open |
+| Call of Duty | 1938090 | 1 | 65,333 | none yet | warming up: 1/6 hours |
+| Cyberpunk 2077 | 1091500 | 1 | 51,641 | none yet | paused for a Steam event (70% discount) |
+| Grand Theft Auto V Enhanced | 3240220 | 1 | 51,429 | none yet | paused for a Steam event (50% discount) |
