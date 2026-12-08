@@ -110,3 +110,29 @@ The keepers are the trust point. One keeper cannot move the index: an hour needs
 3. ✅ Program deployed to devnet; keepers live since 7 Dec 2026 16:30 UTC.
 4. ✅ All five devnet markets reached a ready index (6 accepted hours) and have been open since about 22:00 UTC on 7 Dec. Orders were placed and cancelled from the console ([EVIDENCE.md](EVIDENCE.md#trades-through-the-console-on-devnet-7-8-dec-2026)); the first devnet fill and settlement follow the next hours.
 5. Keeper keys run by independent operators.
+
+## 10. Keeper sources
+
+Each keeper key votes one source. All three read Steam's concurrent-player counter through a different Steam service, with its own host and cache:
+
+| Keeper | Source name in the log | What it reads |
+|---|---|---|
+| 0 | `steam-live` | Steam Web API `ISteamUserStats/GetNumberOfCurrentPlayers` for the game |
+| 1 | `steam-top-chart` | Steam's top-100 chart, `ISteamChartsService/GetGamesByConcurrentPlayers` |
+| 2 | `steam-community-hub` | the "N In-Game" figure on the game's Steam Community hub, `steamcommunity.com/app/<id>` |
+
+Rules the keeper follows (`keeper/src/sources.mjs`, `keeper/src/run.mjs`):
+
+- A keeper votes only a reading taken inside the hour it votes for; a missing or zero reading is no vote.
+- The program closes an hour on the second agreeing vote, so whoever votes first decides which two sources carry it. `voteOrder` rotates the order by one every hour: each source is in the deciding pair two hours in three, and the third votes when one of the pair is missing or out of tolerance.
+- After each vote the keeper re-reads the market. Once the hour is closed, the rest stand down.
+- The community hub rate-limits per IP (HTTP 429 seen from the server), so the keeper reads it only when keeper 2 can still vote, and retries once.
+- **Keeper 2 changed source.** It used to vote SteamCharts' newest hourly point. That point is usually about 70 minutes old, so keeper 2 almost never had a reading inside the hour and the quorum was always met by keepers 0 and 1. Since commit `2017412` keeper 2 votes the community hub, and SteamCharts is the after-the-hour audit instead.
+- **The audit.** Once per closed hour, the keeper writes an `audit` line with the accepted count, SteamCharts' point for that hour and the gap. On restart it seeds the audited hours from the log, so an audit line is never written twice.
+- **The log.** One JSON line per action in `PEAK_LOG_FILE`. On the server it rotates daily and keeps 14 days (`deploy/keeper-vps.sh`, logrotate with `copytruncate`); `keeper/src/logfile.mjs` reads the rotated copies too, so the API's history and audit survive a rotation.
+
+None of the three sources is independent of Steam. They catch a broken endpoint, a parsing bug or a stuck cache, not Steam being wrong; [SECURITY.md](SECURITY.md#the-keepers-data) says the same.
+
+## 11. The chain-clock rule
+
+An hour is a unix hour by the **chain's** clock, never the server's. The program refuses a vote for an hour that has not started on chain (`HourInFuture`) and one more than two hours old, so the keeper reads the current block time (`getBlockTime`) and votes for that hour. Found the hard way: a local validator ran 303 seconds, later 14 minutes, behind wall time and refused every vote until the keeper switched clocks. Fills and settlements follow the same clock: an order placed in hour H fills at the first sample accepted for an hour after H.
