@@ -73,6 +73,7 @@ Then Maya sees Cyberpunk 2077 at 70% off on the Steam store and wants to go long
 - [For judges: try it in 3 minutes](#for-judges-try-it-in-3-minutes)
 - [Screenshots](#screenshots)
 - [▶ See it in one command](#-see-it-in-one-command)
+- [Check the keepers yourself](#check-the-keepers-yourself)
 - [Run it on devnet from the command line](#run-it-on-devnet-from-the-command-line)
 - [Run it locally](#run-it-locally)
 - [What PEAK is NOT](#what-peak-is-not)
@@ -294,6 +295,24 @@ test the_heavier_side_pays_funding_and_a_balanced_book_pays_none ... ok
 test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
 ```
 
+### Check the keepers yourself
+
+The three keepers are mine, so don't take their numbers on trust. `scripts/verify.mjs` needs no key and no server of mine: it reads every market from the chain, rebuilds each index from the hourly samples the program stores, and compares every stored hour with SteamCharts' own record. It exits 1 if a quoted index does not follow from its samples. Run at 05:08 UTC on 8 December 2026 (the same output again at 05:15):
+
+```
+$ SOLANA_RPC_URL=https://api.devnet.solana.com node scripts/verify.mjs
+{"appId":570,"quoted":663324,"rebuilt":663324,"indexMatches":true,"hoursOnChain":14,"hoursAudited":13,"meanGap":0.0345,"worstGap":0.1618}
+{"appId":730,"quoted":719838,"rebuilt":719838,"indexMatches":true,"hoursOnChain":14,"hoursAudited":13,"meanGap":0.0302,"worstGap":0.0795}
+{"appId":252490,"quoted":86521,"rebuilt":86521,"indexMatches":true,"hoursOnChain":14,"hoursAudited":13,"meanGap":0.0246,"worstGap":0.0504}
+{"appId":431960,"quoted":59843,"rebuilt":59843,"indexMatches":true,"hoursOnChain":14,"hoursAudited":13,"meanGap":0.0272,"worstGap":0.067}
+{"appId":1091500,"quoted":0,"rebuilt":0,"indexMatches":true,"hoursOnChain":1,"hoursAudited":0,"meanGap":null,"worstGap":0}
+{"appId":1938090,"quoted":0,"rebuilt":0,"indexMatches":true,"hoursOnChain":1,"hoursAudited":0,"meanGap":null,"worstGap":0}
+{"appId":2868840,"quoted":61878,"rebuilt":61878,"indexMatches":true,"hoursOnChain":14,"hoursAudited":13,"meanGap":0.0368,"worstGap":0.1188}
+{"appId":3240220,"quoted":0,"rebuilt":0,"indexMatches":true,"hoursOnChain":1,"hoursAudited":0,"meanGap":null,"worstGap":0}
+```
+
+All eight quoted indexes match the rebuild (the three new markets quote 0 until they have 6 hours, and so does the rebuild). On the five open markets the mean gap to SteamCharts is 2.5% to 3.7%. The worst single hour is Dota 2 at 00:00 UTC, 16.2%, while its count was falling fast; SteamCharts polls at its own minute in the hour. `--hours` prints every hour, so anyone can watch whether the gap keeps leaning one way. `npm run verify` runs the same script.
+
 Whether a chart reader can still beat the market, replayed on a month of real hourly data for 15 games (`npm run drift`). Each cell is the average result per trade of going with today-versus-yesterday, filled at the next hour, before the 20 bps round-trip fee and the premium:
 
 ```
@@ -424,6 +443,7 @@ Three things make the number hard to trade honestly:
 - **Funding that pays for imbalance.** The heavier side pays the pool, per second, in proportion to how lopsided the book is.
 - **Liquidation that gives the rest back.** Anyone can close a position under maintenance margin. The caller gets a fee (1% of size on devnet) and the trader gets back whatever equity is left.
 - **A pause around Steam events everyone can see coming.** Each market has a guard account with one vote per keeper. Every pass, the keeper reads Steam's store (`IStoreBrowseService/GetItems`) and votes `post_event(until_hour)` on a free weekend, a discount of at least `PEAK_EVENT_DISCOUNT_PCT` (50% on devnet) or a paid game going free-to-play, until a day after the event ends (14 days for the free-to-play switch, the most the program accepts). New positions and fills are refused with `EventPause` while 2 of 3 votes are in the future. Closes, settlements, liquidations and cancels never pause. On 8 December it paused Cyberpunk 2077 (70% off) and GTA V Enhanced (50% off).
+- **A check anyone can run on the keepers.** `npm run verify` needs no key: it reads every market from the chain, rebuilds each index from the stored hourly samples and compares every hour with SteamCharts.
 - **A console a stranger can use.** Markets, an order ticket that shows the fill hour and liquidation price before you sign, positions with mark and profit, the pool, and every keeper vote. A faucet hands out test USDC from the page. Every write is simulated first, so a refusal shows the program's own error and costs nothing.
 
 ## Architecture
@@ -537,6 +557,7 @@ Taken from `a_long_is_paid_its_share_of_the_rise_in_players`:
 | A pause never blocks an exit, and it ends on its hour or when a keeper withdraws | `close_position`, `settle_position`, `liquidate`, `cancel_order` do not read the guard | `a_pause_holds_back_fills_but_never_exits`, `a_pause_ends_on_its_hour_or_when_a_keeper_withdraws` |
 | Only keepers pause, never more than two weeks ahead | `post_event` (`NotKeeper`, `BadPause`) | `only_keepers_pause_and_never_for_more_than_two_weeks` |
 | Which store events call for a pause, and an ended sale never cuts its own tail short | `keeper/src/events.mjs` | `a deep discount pauses until a day after it ends`, `a keeper only raises its own vote, so an ended sale never cuts its tail short` |
+| Every quoted index follows from the samples on chain | `keeper/src/verify.mjs`, `scripts/verify.mjs` | `the rebuilt index matches the quoted one when the samples are honest`, `a quoted index that does not follow from its samples is caught` |
 | The daily cycle cancels out | `rollingIndex` (keeper) and the on-chain mean | `rolling index cancels a daily cycle` |
 | What the console shows matches what the program will pay | `keeper/src/math.mjs`, a line-for-line port of the program's money math | `fill price matches the program on the first local fill (CS2 long, 988,534.560452)`, `the liquidation price is where equity meets maintenance` |
 
@@ -603,6 +624,7 @@ A keeper only votes a reading taken inside the hour it votes for. The program cl
 | Everyone piling in before a known sale or patch | `joining_the_crowded_side_costs_more_than_joining_first` |
 | Trading a known free weekend or sale | `one_keeper_alone_cannot_pause_a_market`, `a_quorum_pauses_new_positions_around_a_steam_event`, `a_pause_holds_back_fills_but_never_exits`, `a_pause_ends_on_its_hour_or_when_a_keeper_withdraws`, `only_keepers_pause_and_never_for_more_than_two_weeks`; live on devnet: Cyberpunk 2077 (70% off) and GTA V Enhanced (50% off) paused on 8 Dec ([EVIDENCE](docs/EVIDENCE.md#event-pause-on-devnet-8-dec-2026)) |
 | A rogue keeper pausing a market on its own | `one_keeper_alone_cannot_pause_a_market` |
+| A keeper quietly shading the index | `npm run verify` rebuilds every index from the chain and compares each hour with SteamCharts; `a quoted index that does not follow from its samples is caught` |
 | Opening a position the pool could not pay | `a_position_the_pool_cannot_cover_is_refused` |
 | An LP running before a big win is paid | `liquidity_backing_open_positions_cannot_be_withdrawn`, `an_lp_cannot_leave_ahead_of_a_loss_the_pool_already_carries` |
 | Liquidating someone who is still healthy | `a_healthy_position_cannot_be_liquidated` |
