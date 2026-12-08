@@ -1,12 +1,22 @@
 # PEAK: the pitch
 
-Live on Solana devnet: the console at https://peak-beta-jade.vercel.app/app/, the program at [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet), the code at https://github.com/subheeksh5599/peak. Five markets have been open since about 22:00 UTC on 7 December 2026.
+Live on Solana devnet: the console at https://peak-beta-jade.vercel.app/app/, the program at [`4yVXJzrZ…ywv4F`](https://explorer.solana.com/address/4yVXJzrZXAGSrY5ix15JLMP1H6vC5BYuCJv6f95ywv4F?cluster=devnet), the code at https://github.com/subheeksh5599/peak. Eight markets are listed: five have been open since about 22:00 UTC on 7 December 2026, and three listed on 8 December are warming up.
 
 ## The problem
 
 A game's live player count is the number gaming watches most. It is public, it updates all day, and people already bet on it: prediction markets have listed questions like "Will Lost Ark be #1 for peak players on Steam on February 25?" ($41,805 traded). But those are one-off yes/no tickets. Someone has to list each one, it closes on a date, and you cannot hold a view for as long as you like, add leverage, or get out at a fair price halfway.
 
 Nobody has built a market on the count itself. A GitHub search for six phrasings of the idea returned nothing ([EVIDENCE.md](EVIDENCE.md#neighbours)).
+
+## How big the audience is
+
+Every figure here has its source in [EVIDENCE.md](EVIDENCE.md#market-size).
+
+- Steam set a record of 42,318,602 people online at once on 22 March 2026 (SteamDB), with 13,731,783 of them in a game at that moment.
+- Newzoo estimates 3.6 billion people played games in 2025, 936 million of them on PC, and that games took $188.8 billion in revenue.
+- The two largest prediction markets traded $24.2 billion between them in April 2026, up from $1.8 billion a year earlier. One of them has taken about $1.15 billion in fees since launch. People pay to put money on public questions, and attention is one of them.
+
+An illustration, not a forecast: Counter-Strike 2 alone had 984,950 people playing when it was listed on devnet. If 1 in 1,000 of the 13.7 million people in a Steam game at the March record put $20 behind a view, that would be about 13,700 traders and $275,000 of collateral. On devnet each market's open interest is capped at 1 test USDC per player in its index, which put Counter-Strike 2's cap at 719,838 at 05:07 UTC on 8 December.
 
 ## Why the raw number cannot be traded as it is
 
