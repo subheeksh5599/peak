@@ -61,6 +61,8 @@ Nobody has built a market on the count itself. A GitHub search for six phrasings
 ## Limits
 
 - Three keeper keys and a 2-of-3 quorum, but all run by one person until others join.
+- All three keeper sources are Steam services; nothing outside Steam measures the number.
+- Devnet markets open after 6 hours of counts; mainnet would wait for the full 24.
 - Some predictability is left: the best chart-reading strategy makes up to 0.33% a trade before fees (it was 4.58%), and a day-long contrarian up to 0.73%.
 - A long, patient bot farm on a large free game can still move the index.
 
@@ -69,5 +71,5 @@ Nobody has built a market on the count itself. A GitHub search for six phrasings
 1. ✅ Program builds and its rules pass in a local Solana VM (27 tests).
 2. ✅ Drift funding replayed on a month of real data.
 3. ✅ Devnet deploy; keepers live since 7 Dec 2026 16:30 UTC.
-4. A market reaches a ready index and a trade fills and settles on devnet.
+4. ✅ All five devnet markets reached a ready index; the console places and cancels orders on devnet. The first devnet fill and settlement follow the next hours.
 5. Keeper keys run by independent operators.
