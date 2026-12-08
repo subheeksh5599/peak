@@ -1,4 +1,4 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand (the PEAK landing: grey ground, ink, purple short, green long, Knapp, Diatype Mono)
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand (the PEAK landing: grey ground, ink, purple short, green long, Inter, Geist Mono)
  * nav: the shell, kept (sidebar, collapses to a sheet on phones) · signature: on-chain figures carry their transaction link, kept · states: reading, empty, error, full
  * axes: grey/sans/ink · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, a polish pass keeps the console's existing layout by request; the chart and keeper record carry the change */
@@ -9,19 +9,17 @@
 @import "./styles/shadcn-variants.css";
 
 /* PEAK console tokens, taken from the landing (web/): its cool grey ground,
-   ink #131313, the purple it uses for "Short", Knapp and ABC Diatype Mono.
-   Fonts load from the landing's own files on the same origin. */
+   ink #131313, the purple it uses for "Short", Inter and Geist Mono
+   (both SIL OFL, licences in web/fonts/). Fonts load from web/fonts/ on the same origin. */
 
-@font-face { font-family: "Knapp"; src: url("/_next/static/media/Knapp_Regular-s.58327677.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Knapp"; src: url("/_next/static/media/Knapp_Bold-s.bf910e86.woff2") format("woff2"); font-weight: 500 700; font-display: swap; }
-@font-face { font-family: "Diatype Mono"; src: url("/_next/static/media/ABCDiatypeMono_Regular-s.e738c067.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Diatype Mono"; src: url("/_next/static/media/ABCDiatypeMono_Medium-s.f16d0975.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("/fonts/InterVariable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("/fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Knapp", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Diatype Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

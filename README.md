@@ -629,7 +629,8 @@ A keeper only votes a reading taken inside the hour it votes for. The program cl
 | Chart readers no longer beat the market (worst 458 → 73 bps) | Real, replayed on a month of Steam history for 15 games | `experiments/drift.mjs` |
 | Measured swings, index moves, listing results | Real, from 7 Dec 2026 data | `experiments/measure.mjs`, [EVIDENCE.md](docs/EVIDENCE.md) |
 | Independent keeper operators (quorum code is built; all three keys are run by me; `npm run verify` lets anyone check their output meanwhile) | **Pending** | [DESIGN.md](docs/DESIGN.md#7-who-controls-what) |
-| Landing page fonts and build | Reused from a third-party site's build; the font licence is not cleared | `web/_next/` |
+| Landing page fonts | Replaced: Inter and Geist Mono, both SIL OFL, licences shipped next to the files | [`web/fonts/`](web/fonts) |
+| Landing page build | Reused from a third-party site's build (scripts, styles, photos and videos); copy, logo, art and fonts are PEAK's own | `web/_next/` |
 | Audit | None | [docs/SECURITY.md](docs/SECURITY.md) is an internal review |
 
 ## Attack → test
@@ -687,7 +688,7 @@ Wallets connect through Wallet Standard (Phantom, Solflare, Backpack and any oth
 - **Some predictability is left.** After drift funding, the best chart-reading strategy on a month of data makes up to 0.33% before fees (under the 0.2% round-trip fee plus premium), and a contrarian who holds a full day against yesterday's trend makes up to 0.73%. The funding settings were fitted on one month of 15 games.
 - **A patient bot farm on a big free game** could still move the index over a full day. The listing threshold and the open-interest cap make that cost more than it can win on the measured numbers, but it can still be done.
 - **Skew funding owed to the pool is not counted in the LP share price**, which undervalues the pool slightly. That favours existing LPs over new ones, never the other way.
-- **The landing page reuses a third-party site's build**, including its Knapp and Diatype fonts. Their licence is not cleared; the landing would need its own build and fonts before any public launch.
+- **The landing page reuses a third-party site's build**: its scripts, styles, photos and videos. The fonts are now Inter and Geist Mono (SIL OFL, in `web/fonts/`), and the copy, logo and art are PEAK's own, but the landing would still need its own build before any public launch.
 - **No audit.**
 
 ## Security
@@ -793,4 +794,4 @@ The keeper, API and faucet run under pm2; the API and faucet listen on 127.0.0.1
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The UI primitives in `app/src/components/ui/` carry their own MIT licence from ShadcnStore. The landing page in `web/` (outside `web/app/`) reuses a third-party site's build and fonts whose licence is not cleared; see [Limitations](#limitations).
+MIT, see [LICENSE](LICENSE). The UI primitives in `app/src/components/ui/` carry their own MIT licence from ShadcnStore. The landing page in `web/` (outside `web/app/`) reuses a third-party site's build whose licence is not cleared; see [Limitations](#limitations). Its fonts, Inter and Geist Mono, are under the SIL Open Font License (`web/fonts/`).
