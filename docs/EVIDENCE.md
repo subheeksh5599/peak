@@ -75,7 +75,7 @@ GitHub repository search on 2026-12-07 for `steam player count prediction market
 
 ## Not yet confirmed
 
-- That an oracle network's HTTP job can read Steam's API on devnet. Not tried: the keepers read Steam directly ([DESIGN.md](DESIGN.md#10-keeper-sources)).
+- That an oracle network's HTTP job can read Steam's API on devnet. Tried on 8 Dec 2026 at 09:50 UTC and blocked: the network's public job-simulation gateway did not answer from two networks (a home connection and the keeper server). Its main hostname returned no DNS record and the alternative host accepted no connection. The job itself was the same request keeper 0 makes every hour (Steam's `GetNumberOfCurrentPlayers` for app 730, then the `player_count` field), and Steam answered it directly at the same minute with 611,483. Until a gateway answers, the keepers read Steam directly ([DESIGN.md](DESIGN.md#10-keeper-sources)).
 
 ## First runs against the program (7 December 2026)
 
@@ -173,6 +173,30 @@ The upgrade did not break the normal path. After it, the console placed and then
 | 8 Dec 05:05:25 | Keeper fills a Counter-Strike 2 order owned by `EygDkCJC7q5xGQEuSEqeSre4v8pTAapNV3TEi6ZRcpTM` | `FillPosition` | [`4jDL5xhG…o9otn4it7`](https://explorer.solana.com/tx/4jDL5xhGHpcus1nVh31tKGDYY1WCHZQo4ZRwoCEFQ1YXM4pbMPDhQg878aR9pQKVTspYEETXW6EkZJYo9otn4it7?cluster=devnet) |
 
 `EygDkCJC…TpM` is not one of my keys (the position account `5DbCDFTf…WWKG3Xc` stores it as owner). That is its second filled order on devnet, after the one in the 03:00 pass above, so people outside the project are trading the devnet markets.
+
+## Liquidation on devnet (8 Dec 2026)
+
+The liquidation rule fired on devnet through the keeper's own bot. Both wallets are ours (`8C4qEEkV…MPP8` and `4q4b8YUV…5gEL`): we set up a crowd that flips, because no outside position had fallen under maintenance margin yet. Nothing was changed in the program or its parameters.
+
+Dota 2 had no other open interest. The mark is the index plus a premium for long-minus-short open interest (100,000 test USDC of skew = 100%, capped at 20%), and a position is liquidated when its equity at the mark is under 10% of its size.
+
+| Time (UTC) | What happened | Transaction |
+|---|---|---|
+| 09:39 | Wallet `8C4qEEkV…MPP8` places a Dota 2 long, 6,000 test USDC at 3x (5,994 after the fee, size 17,982) | [`3pwxrCWt…aTs5mJrb`](https://explorer.solana.com/tx/3pwxrCWtfXsShbiu6Kvvc9Eq2xiB987zM1oSamCLp1LB6RcF3XvJZPys6FVwtSC3gCMuQHjoARo7zzdQaTs5mJrb?cluster=devnet) |
+| 10:01:50 | Keeper fills it at the 10:00 index (612,365) plus the crowding premium: entry 667,422.74 | [`eKqJ9CCc…q7sCZEyR`](https://explorer.solana.com/tx/eKqJ9CCcN5mxWoZjjz41Mx8MdX972R2t2BCxVXiZrp2Bb5c7FSjj33VfNiFg2uMckNEniN3qEQXgL6Gq7sCZEyR?cluster=devnet) |
+| 10:05 | Wallet `4q4b8YUV…5gEL` places a Dota 2 short, 15,000 test USDC at 3x (size 44,955) | [`3YZVezqB…b91Qqgxm`](https://explorer.solana.com/tx/3YZVezqBB4Vae1UjYAx8KKBcDTjJyhzi1hBszP1kd7iXF6YCs6me9zuhZJoErGSVFVs8SDP5SMK1mrbEb91Qqgxm?cluster=devnet) |
+| 11:03:07 | Keeper fills the short at the 11:00 index (610,021): entry 582,597.51. Skew flips from +17,982 long to −26,973 short, past the 20% cap, so the mark drops to 488,017 (the index minus 20%) | [`3jY3FqRs…BghSeZsS`](https://explorer.solana.com/tx/3jY3FqRsyKeteK9kcCRdqVyYFfipDXVauaC2N4wiM7G24eZwCVMzvhvijvsEugzZGfZzMt1eiowNsRGhBghSeZsS?cluster=devnet) |
+| 11:03:08 | Keeper 0 simulates every filled position, finds the long's equity (1,152.71) under maintenance (1,798.20) and sends `Liquidate` | [`FH5zLpQL…vRLCvMyn`](https://explorer.solana.com/tx/FH5zLpQLbvRc1ypSKXXnjmq15Lh4zPScJrihXoFxaPjY8takiyraHfntPicSVDKUc6ACAK3Vsm5qStkvRLCvMyn?cluster=devnet) |
+
+Token balance changes in the liquidation, read from the transaction:
+
+| Account | Change |
+|---|---|
+| Liquidator, keeper 0 (`24B7p3yC…CGwh`) | +179.82 (1% of the size, the liquidation fee) |
+| Trader `8C4qEEkV…MPP8` | +972.89 (what was left of the equity) |
+| Program vault | −1,152.71 |
+
+The trader posted 5,994 and got 972.89 back: a crowd moving against a 3x position wiped out most of it within an hour, and the program closed it before the pool could be owed anything. The short was closed afterwards and settles at the next hour's index.
 
 ## Check the keepers yourself (`npm run verify`)
 

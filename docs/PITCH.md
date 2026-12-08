@@ -65,7 +65,7 @@ An illustration, not a forecast: Counter-Strike 2 alone had 984,950 people playi
 | Question | Score | Why |
 |---|---|---|
 | Real user and problem | 7 | Gamers and streamers argue this number daily and already bet on it in one-off form; demand for a perpetual on it is unproven |
-| Working end-to-end demo | 8 | Live console on devnet: faucet, orders, cancel, pool deposit and withdraw sent from it; fills come from the hourly keeper loop. No devnet liquidation has happened yet |
+| Working end-to-end demo | 8 | Live console on devnet: faucet, orders, cancel, pool deposit and withdraw sent from it; fills come from the hourly keeper loop. A liquidation fired on devnet from the keeper bot (our own two wallets set up the crowd flip) |
 | Why it belongs on Solana | 9 | Hourly votes from three keepers, per-second funding, fills and liquidations anyone can crank, each a fraction of a cent, all enforced in the program |
 | Execution | 8 | 133 tests across program, keeper, servers and console, CI green, a month-long replay on real data, a live site, a keyless verify script; all keepers are still run by one person |
 | **Overall** | **8** | The weak column is demand: the product works, trading volume is not shown |

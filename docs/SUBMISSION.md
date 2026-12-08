@@ -80,7 +80,7 @@ PEAK is a perpetual market on the count itself. "Perpetual" means the position h
 
 On Solana devnet: eight markets, five open since about 22:00 UTC on 7 December 2026 and three listed on 8 December; three keepers voting every hour since 16:30 UTC that day; a faucet that gives each wallet 1,000 test USDC and 0.02 SOL for fees; a public API with market, pool, position and keeper data. A pool deposit, a withdrawal, orders, cancels, two fills and two settlements have gone through on devnet, each with an explorer link in docs/EVIDENCE.md. A wallet that is not ours has had two orders filled. The event pause fired on two markets on 8 December. Anyone can check the keepers with no key: `npm run verify` rebuilds every market's index from the chain and compares each hour with SteamCharts (all eight matched at 05:08 UTC on 8 December).
 
-Not done yet: no liquidation has happened on devnet, all three keeper keys are run by me, and the program has not been audited. A publisher knows its own sale dates before the store shows them, which the pause cannot catch, and all three keepers read the same store endpoint for events.
+A liquidation has now fired on devnet: keeper 0 closed a 3x Dota 2 long at 11:03 UTC on 8 December after a larger short flipped the crowd (both wallets were ours, see [EVIDENCE](EVIDENCE.md#liquidation-on-devnet-8-dec-2026)). Not done yet: all three keeper keys are run by me, and the program has not been audited. A publisher knows its own sale dates before the store shows them, which the pause cannot catch, and all three keepers read the same store endpoint for events.
 
 ## What's next
 
