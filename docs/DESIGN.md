@@ -73,6 +73,36 @@ Liquidity providers deposit USDC and receive LP tokens. The pool is the other si
 
 Anyone may call `liquidate` on a position whose equity (collateral + capped profit − funding owed) is under `maintenance_bps` of its size. The caller earns `liquidation_fee_bps` of size (never more than the equity left); **the trader gets back whatever equity remains**, and the position account's rent returns to the trader.
 
+## 6b. Event pause
+
+Some jumps in a player count are on a calendar. A free weekend, a deep sale or a paid game turning free-to-play all bring players in on a date Steam shows in advance, while the 24-hour index only catches up over the next day. If new positions stayed open, anyone could go long the moment the store showed the sale, and the pool (the LPs) would pay for a move that was public before the trade.
+
+**The guard account.** Each market has a `Guard` PDA (seeds `"guard"`, app id) created by `init_guard`, which anyone may pay for; the keeper creates missing ones each pass. It holds one number per keeper: the clock hour until which that keeper wants new positions paused, 0 for no pause.
+
+**The vote.** `post_event(until_hour)` sets the calling keeper's slot. Only configured keeper keys can call it (`NotKeeper`). `until_hour` must be after the current chain hour and at most `MAX_PAUSE_HOURS` (14 days) ahead, or 0 to withdraw (`BadPause`).
+
+**The quorum-th largest vote.** The pause holds until `paused_until`: sort the keepers' votes from largest to smallest and take the `quorum`-th one (the 2nd of 3 on devnet). One keeper alone can neither start a pause (its high vote is only the largest) nor keep one going after the others' votes run out or are withdrawn. `open_position` and `fill_position` refuse with `EventPause` while the chain hour is before `paused_until`.
+
+**Exits never pause.** `close_position`, `settle_position`, `liquidate` and `cancel_order` do not read the guard. A trader who was in before the sale can always get out, an unfilled order can be cancelled for its collateral, and an unhealthy position can still be liquidated. A pending order placed before the pause waits: it fills at the index of the first crank after the pause ends, or its owner cancels it.
+
+**What the keeper votes on** (`keeper/src/events.mjs`, `eventPass` in `keeper/src/run.mjs`). Every pass, the keeper reads Steam's store browse service (`IStoreBrowseService/GetItems`) for every listed game and asks for a pause when it sees:
+
+| Store event | Paused until |
+|---|---|
+| A free weekend that has not ended | a day after it ends |
+| A discount of at least `PEAK_EVENT_DISCOUNT_PCT` (50 on devnet) | a day after the discount ends (if Steam gives no end date, the longest the program allows) |
+| A game that was paid at listing now showing as free | 14 days |
+
+**Why the +24h tail.** The index is a 24-hour mean. When an event ends, its hours are still inside the window for another day, so the index is still moving toward the post-event count in a direction anyone can predict. The pause holds until those hours have rolled out.
+
+**A keeper only raises its own vote.** `needsPauseVote` posts only when the new end hour is later than the keeper's current vote. When a sale ends early and the store stops showing it, the keeper does not withdraw: the old vote runs out on its own hour, so the sale's 24-hour tail is never cut short.
+
+**Why 14 days.** A cap bounds what two keeper keys can do: they can stop new positions on a market for two weeks at a time, never block exits, and every vote is a public event (`EventVoted`).
+
+**Tests.** `one_keeper_alone_cannot_pause_a_market`, `a_quorum_pauses_new_positions_around_a_steam_event`, `a_pause_holds_back_fills_but_never_exits`, `a_pause_ends_on_its_hour_or_when_a_keeper_withdraws`, `only_keepers_pause_and_never_for_more_than_two_weeks` in `programs/peak/tests/rules.rs`; the store rule in `keeper/test/events.test.mjs` (9 tests). First live use: Cyberpunk 2077 at 70% off and GTA V Enhanced at 50% off on 8 Dec 2026 ([EVIDENCE.md](EVIDENCE.md#event-pause-on-devnet-8-dec-2026)).
+
+**What it does not catch.** A publisher knows its own sale, free weekend or update date before the store shows it. That cannot be seen from outside; the open-interest cap is what bounds it. And all three keepers read the same store endpoint for events, so the event quorum is three keys on one source, unlike the player counts.
+
 ## 7. Who controls what
 
 | Party | Can | Cannot |
