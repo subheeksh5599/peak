@@ -136,3 +136,29 @@ None of the three sources is independent of Steam. They catch a broken endpoint,
 ## 11. The chain-clock rule
 
 An hour is a unix hour by the **chain's** clock, never the server's. The program refuses a vote for an hour that has not started on chain (`HourInFuture`) and one more than two hours old, so the keeper reads the current block time (`getBlockTime`) and votes for that hour. Found the hard way: a local validator ran 303 seconds, later 14 minutes, behind wall time and refused every vote until the keeper switched clocks. Fills and settlements follow the same clock: an order placed in hour H fills at the first sample accepted for an hour after H.
+
+## 12. Read API
+
+`keeper/src/api.mjs`, next to the keeper. It only reads: `GET` only (`405` otherwise), CORS `*`, nothing signs.
+
+| Route | Returns |
+|---|---|
+| `GET /api/health` | last keeper pass and its age, last vote, last accepted hour; not ok when the pass is older than three ticks |
+| `GET /api/config` | program, collateral mint, every risk parameter |
+| `GET /api/markets` | every market: index, drift target, mark price, skew, open interest and its cap, status (`warming up: n/m hours`, `open`, `paused` while a jump is held, `stale`) |
+| `GET /api/pool` | vault, traders' collateral, reserve, pool value, LP share price |
+| `GET /api/positions?owner=<key>` | a wallet's positions with mark, equity, maintenance and liquidation price |
+| `GET /api/history?appId=<id>` | accepted hourly counts with the index after each |
+| `GET /api/log?limit=N` | the keeper's newest N log lines |
+| `GET /api/audit?appId=<id>` | accepted counts against SteamCharts' record |
+
+Money values are strings in base units (6 decimals) so nothing loses precision in JSON; prices are player counts with 6 decimals. Marks, equity and liquidation prices come from `keeper/src/math.mjs`, a line-for-line BigInt port of the program's money math, tested against the program's own results (`keeper/test/math.test.mjs`). Chain reads, including the full positions scan, are cached for `PEAK_API_CACHE_SECS` (20 s) so public traffic cannot get the keeper's RPC rate-limited.
+
+## 13. Faucet
+
+`keeper/src/faucet.mjs` hands out devnet test USDC. It is the only service that writes on a user's request, so it is narrow:
+
+- **Its own key.** The faucet key holds only the test mint's authority (setup hands it over in `faucetAuthorityTx`, `deploy/devnet.json`) and some SOL. It is not the admin key and cannot touch the program.
+- **Fixed amounts.** `POST /api/faucet {"wallet"}` mints 1,000 test USDC and, when the wallet holds less than 0.02 SOL, sends 0.02 SOL for fees.
+- **Limits.** One claim per wallet per 24 hours; 3 claims per address per UTC day (IPv6 counted per /64); 0.5 SOL a day in total, after which test USDC still flows but SOL does not. Claims run one at a time and the queue answers 503 once 20 are waiting. A claim is recorded as soon as the USDC is minted, and the state file is replaced whole, so restarts and crashes do not reset the limits.
+- **Proxy IP trust, and its tradeoff.** The faucet listens on 127.0.0.1 and trusts `X-Forwarded-For` only with `PEAK_TRUST_PROXY=1`, reading the last entry (the one the proxy appended). Behind Vercel every request comes from Vercel's egress addresses, so Caddy sets `X-Forwarded-For` from `X-Vercel-Forwarded-For` (which Vercel sets and overwrites) when present, and from the connecting address otherwise. The cost: someone who calls the backend hostname directly can set `X-Vercel-Forwarded-For` themselves and dodge the per-address limit. The per-wallet limit and the daily SOL cap still hold, and the tokens have no value. On mainnet there is no faucet.
