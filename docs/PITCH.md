@@ -52,11 +52,11 @@ Nobody has built a market on the count itself. A GitHub search for six phrasings
 
 | Question | Score | Why |
 |---|---|---|
-| Real user and problem | 7 | Gamers and streamers argue this number daily and already bet on it in one-off form; perp demand itself is unproven |
-| Working end-to-end demo | 8 | Program and index tested; deploy, keeper loop and app are the remaining work |
-| Why it belongs on Solana | 9 | Per-second funding, hourly samples, open liquidation, all enforced in the program |
-| Execution | 8 | 39 tests, a month-long replay on real data, design written down |
-| **Overall** | **8** | The weak column is demand: excitement is easy to show, trading volume is not |
+| Real user and problem | 7 | Gamers and streamers argue this number daily and already bet on it in one-off form; demand for a perpetual on it is unproven |
+| Working end-to-end demo | 8 | Live console on devnet: faucet, orders, cancel, pool deposit and withdraw sent from it; fills come from the hourly keeper loop. No devnet liquidation has happened yet |
+| Why it belongs on Solana | 9 | Hourly votes from three keepers, per-second funding, fills and liquidations anyone can crank, each a fraction of a cent, all enforced in the program |
+| Execution | 8 | 112 tests across program, keeper, servers and console, CI green, a month-long replay on real data, a live site; all keepers are still run by one person |
+| **Overall** | **8** | The weak column is demand: the product works, trading volume is not shown |
 
 ## Limits
 
