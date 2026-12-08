@@ -135,7 +135,7 @@ None of the three sources is independent of Steam. They catch a broken endpoint,
 
 ## 11. The chain-clock rule
 
-An hour is a unix hour by the **chain's** clock, never the server's. The program refuses a vote for an hour that has not started on chain (`HourInFuture`) and one more than two hours old, so the keeper reads the current block time (`getBlockTime`) and votes for that hour. Found the hard way: a local validator ran 303 seconds, later 14 minutes, behind wall time and refused every vote until the keeper switched clocks. Fills and settlements follow the same clock: an order placed in hour H fills at the first sample accepted for an hour after H.
+An hour is a unix hour by the **chain's** clock, never the server's. The program refuses a vote for an hour that has not started on chain (`HourInFuture`) and one more than two hours old, so the keeper reads the current block time (`getBlockTime`) and votes for that hour. This came from a real failure: a local validator ran 303 seconds, later 14 minutes, behind wall time and refused every vote until the keeper switched clocks. Fills and settlements follow the same clock: an order placed in hour H fills at the first sample accepted for an hour after H.
 
 ## 12. Read API
 
