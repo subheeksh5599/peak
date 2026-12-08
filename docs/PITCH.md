@@ -71,5 +71,5 @@ Nobody has built a market on the count itself. A GitHub search for six phrasings
 1. ✅ Program builds and its rules pass in a local Solana VM (27 tests).
 2. ✅ Drift funding replayed on a month of real data.
 3. ✅ Devnet deploy; keepers live since 7 Dec 2026 16:30 UTC.
-4. ✅ All five devnet markets reached a ready index; the console places and cancels orders on devnet. The first devnet fill and settlement follow the next hours.
+4. ✅ All five devnet markets reached a ready index; the console places and cancels orders on devnet, and two positions filled at 03:03 UTC and settled at 04:04 UTC on 8 Dec.
 5. Keeper keys run by independent operators.
