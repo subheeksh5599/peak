@@ -7,7 +7,7 @@ import { players, hourLabel, ago, short, explorerAddr } from "@/lib/format";
 const SOURCES = [
   { name: "Steam, per game", detail: "Steam Web API GetNumberOfCurrentPlayers" },
   { name: "Steam top-100 chart", detail: "Steam Web API GetGamesByConcurrentPlayers" },
-  { name: "SteamCharts", detail: "Its hourly record, when the newest point falls in the hour" },
+  { name: "Steam Community", detail: "The in-game count on the game's community hub page" },
 ];
 
 export function KeepersPage() {
