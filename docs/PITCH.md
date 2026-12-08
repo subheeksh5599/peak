@@ -46,7 +46,7 @@ An illustration, not a forecast: Counter-Strike 2 alone had 984,950 people playi
 
 ## Demo beats (on the live console)
 
-1. Markets: eight games with last hour's player count, the 24-hour index and open interest, all read from devnet. Cyberpunk 2077 reads "paused for a Steam event (70% discount)" and its order ticket refuses a new position.
+1. Markets: eight games with last hour's player count, the 24-hour index and open interest, all read from devnet. Cyberpunk 2077 reads "Paused for a Steam event (70% discount)" with the hour the pause ends; the program refuses any new position on it until then.
 2. Counter-Strike 2: the hourly chart with the index line. Go long 2x with test USDC from the faucet button; the ticket says which hour it fills at and where it would be liquidated before you sign.
 3. The order sits pending until the keepers post the next hour, then fills at that index plus the premium. Nobody fills at the number they saw.
 4. Keepers page: every vote hour by hour, each linked to its transaction, with SteamCharts' number for the same hour beside it.
