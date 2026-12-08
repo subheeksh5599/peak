@@ -16,3 +16,30 @@ Each step, what it ships, and the line it was accepted on. ✅ means the line wa
 | 9 | CI | every suite runs on every push | ✅ three jobs (keeper, program, console) in `.github/workflows/tests.yml`, green |
 | 10 | Liquidation bot | closes an unhealthy devnet position, with its transaction linked | Built into the keeper (simulates every filled position, sends what the program accepts). **Not yet seen firing**: no devnet position has fallen under maintenance |
 | 11 | Independent keepers | at least two of the three keeper keys are run by people other than me | **Pending**: all three keys run on one server, run by me |
+
+## Run locally
+
+The console in dev mode against the live backend:
+
+```bash
+cd app && npm install
+PEAK_API_ORIGIN=https://peak-beta-jade.vercel.app PEAK_FAUCET_ORIGIN=https://peak-beta-jade.vercel.app npm run dev
+# open http://localhost:5173/app/
+```
+
+`npm run dev` copies the program's IDL into the console first (`app/scripts/sync-idl.mjs`). Vite proxies `/api/faucet` to `PEAK_FAUCET_ORIGIN` and every other `/api` path to `PEAK_API_ORIGIN`.
+
+Your own backend, from the repo root with `.env` filled from `.env.example`:
+
+```bash
+npm install
+npm run keeper                                   # votes, cranks fills and settlements, liquidates
+node --env-file=.env keeper/src/api.mjs          # read API on PEAK_API_PORT
+node --env-file=.env keeper/src/faucet.mjs       # faucet on PEAK_FAUCET_PORT (needs PEAK_FAUCET_KEY)
+(cd app && npm run build)                        # typecheck, build, publish into web/app
+PEAK_WEB_PORT=8080 PEAK_API_ORIGIN=http://127.0.0.1:<api port> PEAK_FAUCET_ORIGIN=http://127.0.0.1:<faucet port> node scripts/serve.mjs
+```
+
+Tests: `npm test` (74), `cd app && npm test` (11), `cargo test -p peak --test rules` (27, after `anchor build`).
+
+Deploy: `deploy/keeper-vps.sh` (keeper, API, faucet under pm2, daily log rotation), `deploy/site-vps.sh` (Caddy site block), then `(cd app && npm run build) && cd web && npx vercel deploy --prod --yes`. Details in [deploy/README.md](../deploy/README.md).
