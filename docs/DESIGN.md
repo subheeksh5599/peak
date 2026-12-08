@@ -42,6 +42,7 @@ Markets are listed by the admin, one per game (`list_market`), after the keeper'
 | Profit is capped at `max_profit_bps` of size | `max_profit_bps` | `value` |
 | The pool must have that cap free before a position opens | — | `open_position` (`PoolTooSmall`) |
 | Any number of positions per owner and market, keyed by an id | PDA seeds | `OpenPosition` |
+| No new position or fill while a keeper quorum votes an event pause; exits are never paused | `MAX_PAUSE_HOURS` | `open_position`, `fill_position` (`EventPause`), §6b |
 
 ### Why fills wait and why there is a premium
 
@@ -108,13 +109,13 @@ Some jumps in a player count are on a calendar. A free weekend, a deep sale or a
 | Party | Can | Cannot |
 |---|---|---|
 | Admin | list markets; set parameters once at `init_config` | move the vault; change a live position |
-| Keeper | vote one sample per hour per market | vote twice, post an older hour, a future hour, a zero, or skip the breaker; move the index alone; touch funds |
+| Keeper | vote one sample per hour per market; vote an event pause on a market | vote twice, post an older hour, a future hour, a zero, or skip the breaker; move the index alone; pause a market alone, for more than 14 days, or pause any exit; touch funds |
 | LP | deposit; withdraw free liquidity | withdraw what open positions could still win |
 | Trader | place, cancel, close own orders | touch someone else's |
 | Anyone | fill a pending order or settle a close once the next hour is in | choose the price: it comes from the posted index and the open interest |
 | Anyone | liquidate an unhealthy position | liquidate a healthy one (`Healthy`) |
 
-The keepers are the trust point. One keeper cannot move the index: an hour needs a quorum that agrees, and the median counts (tests `one_keeper_alone_cannot_move_the_index`, `a_lying_keeper_is_outvoted_by_the_median`). Every vote is an event with the keeper, hour and count, and SteamCharts holds an independent hourly record anyone can compare against. **Day-one check:** keys held by independent operators; until then the quorum is code, not separate people.
+The keepers are the trust point. One keeper cannot move the index: an hour needs a quorum that agrees, and the median counts (tests `one_keeper_alone_cannot_move_the_index`, `a_lying_keeper_is_outvoted_by_the_median`). Every vote is an event with the keeper, hour and count, and SteamCharts holds an independent hourly record anyone can compare against. **Day-one check:** keys held by independent operators; until then the quorum is code, not separate people. What anyone can do meanwhile is check the keepers' output without trusting them: `npm run verify` (`scripts/verify.mjs`, no key) rebuilds each index from the samples stored on chain and compares every hour with SteamCharts.
 
 ## 8. Threats
 
@@ -124,6 +125,7 @@ The keepers are the trust point. One keeper cannot move the index: an hour needs
 | Trading the daily cycle | 24h mean (§1), test `rolling index cancels a daily cycle` |
 | Buying just before a predictable sample | next-hour fills (§3), test `an_order_fills_at_the_next_hours_price_not_the_one_the_trader_saw` |
 | Piling in before a known sale or patch | skew premium (§3), test `joining_the_crowded_side_costs_more_than_joining_first` |
+| Trading a free weekend or sale the store already shows | event pause (§6b): new positions and fills refused while a keeper quorum votes a pause; tests `a_quorum_pauses_new_positions_around_a_steam_event`, `a_pause_holds_back_fills_but_never_exits` |
 | Keeper posts a wrong number | Quorum and median (§1), breaker, public hourly record, cross-check before posting |
 | Riding a rise everyone can see coming | drift funding (§3, §5), test `riding_a_trend_anyone_can_see_earns_about_nothing`, replay `experiments/drift.mjs` |
 | Faking players to move a big position | open interest capped at `oi_per_player` per player (§3), test `open_interest_is_capped_by_the_player_count` |
@@ -135,11 +137,13 @@ The keepers are the trust point. One keeper cannot move the index: an hour needs
 
 ## 9. Day-one checks
 
-1. ✅ Program builds and its 27 rules pass in a local SVM test suite.
+1. ✅ Program builds and its 32 rules pass in a local SVM test suite.
 2. ✅ Drift funding checked against a month of real data for 15 games (`experiments/drift.mjs`).
 3. ✅ Program deployed to devnet; keepers live since 7 Dec 2026 16:30 UTC.
-4. ✅ All five devnet markets reached a ready index (6 accepted hours) and have been open since about 22:00 UTC on 7 Dec. Orders were placed and cancelled from the console ([EVIDENCE.md](EVIDENCE.md#trades-through-the-console-on-devnet-7-8-dec-2026)); the keeper filled two of them at 03:03 UTC and settled their closes at 04:04 UTC on 8 Dec.
-5. Keeper keys run by independent operators.
+4. ✅ The first five devnet markets reached a ready index (6 accepted hours) and have been open since about 22:00 UTC on 7 Dec; three more (Call of Duty, Cyberpunk 2077, GTA V Enhanced) were listed at 05:00 UTC on 8 Dec and are warming up. Orders were placed and cancelled from the console ([EVIDENCE.md](EVIDENCE.md#trades-through-the-console-on-devnet-7-8-dec-2026)); the keeper filled two of them at 03:03 UTC and settled their closes at 04:04 UTC on 8 Dec.
+5. ✅ Event pause live on devnet: the program upgrade at 04:58 UTC on 8 Dec, then Cyberpunk 2077 (70% off) and GTA V Enhanced (50% off) paused by all three keepers at 05:05 UTC ([EVIDENCE.md](EVIDENCE.md#event-pause-on-devnet-8-dec-2026)).
+6. ✅ Anyone can check the keepers without a key: `npm run verify` rebuilds every index from the chain's own samples and compares each hour with SteamCharts; at 05:08 UTC on 8 Dec all eight indexes matched ([EVIDENCE.md](EVIDENCE.md#check-the-keepers-yourself-npm-run-verify)).
+7. Keeper keys run by independent operators.
 
 ## 10. Keeper sources
 
@@ -175,7 +179,7 @@ An hour is a unix hour by the **chain's** clock, never the server's. The program
 |---|---|
 | `GET /api/health` | last keeper pass and its age, last vote, last accepted hour; not ok when the pass is older than three ticks |
 | `GET /api/config` | program, collateral mint, every risk parameter |
-| `GET /api/markets` | every market: index, drift target, mark price, skew, open interest and its cap, status (`warming up: n/m hours`, `open`, `paused` while a jump is held, `stale`) |
+| `GET /api/markets` | every market: index, drift target, mark price, skew, open interest and its cap, status (`warming up: n/m hours`, `open`, `paused` while a jump is held, `paused for a Steam event` with `pausedUntilHour` and `pauseReason`, `stale`) |
 | `GET /api/pool` | vault, traders' collateral, reserve, pool value, LP share price |
 | `GET /api/positions?owner=<key>` | a wallet's positions with mark, equity, maintenance and liquidation price |
 | `GET /api/history?appId=<id>` | accepted hourly counts with the index after each |
