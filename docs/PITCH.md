@@ -32,13 +32,13 @@ Nobody has built a market on the count itself. A GitHub search for six phrasings
 - Every money rule (index, breaker, reserve, funding, liquidation) runs inside the program, so the keeper can post a number but cannot move a cent.
 - A trader holds the position in their own wallet and can leave at any hour, which a one-off ticket cannot offer.
 
-## Demo beats (once deployed)
+## Demo beats (on the live console)
 
-1. Open Counter-Strike 2: the live count, the 24-hour index and the chart of hourly samples, each linked to its on-chain transaction.
-2. Go long 2x with test USDC: the order shows "fills at the next hour". When the hour lands, it fills at the new index plus the premium, both on screen.
-3. Try to withdraw the pool's reserved liquidity as an LP: refused (`LiquidityReserved`).
-4. The keeper posts the next hour. A bot-style spike is held; the open button greys out with "waiting for the next hour to confirm".
-5. Close the position at the new index: payout matches the formula on screen.
+1. Markets: five games with last hour's player count, the 24-hour index and open interest, all read from devnet.
+2. Counter-Strike 2: the hourly chart with the index line. Go long 2x with test USDC from the faucet button; the ticket says which hour it fills at and where it would be liquidated before you sign.
+3. The order sits pending until the keepers post the next hour, then fills at that index plus the premium. Nobody fills at the number they saw.
+4. Keepers page: every vote hour by hour, each linked to its transaction, with SteamCharts' number for the same hour beside it.
+5. Close the position: it pays out at the next hour's index. The pool page shows what the pool set aside for the most open positions can win.
 
 ## Who pays and who earns
 
