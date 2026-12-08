@@ -32,7 +32,7 @@ A game's player count is the number gaming watches most. It decides whether a la
 
 The audience is large. Steam set a record of 42,318,602 people online at once on 22 March 2026, with 13,731,783 of them in a game (SteamDB). Newzoo estimates 3.6 billion people played games in 2025 and that games took $188.8 billion. The two largest prediction markets traded $24.2 billion between them in April 2026, and one of them has taken about $1.15 billion in fees since launch. Sources for each figure are in docs/EVIDENCE.md under "Market size". As an illustration only, not a forecast: if 1 in 1,000 of the 13.7 million people in a Steam game at that record put $20 behind a view, that is about 13,700 traders and $275,000 of collateral.
 
-The raw number is also hard to trade honestly. It swings every day as players wake up and go to sleep: on 7 December 2026 Counter-Strike 2's count moved 162.6% between its quietest and busiest hour, PUBG's 800.7%. A market on the raw count would pay whoever trades the clock. And it can be faked: free idle games have reached Steam's top 10 with half or more of their players being bots.
+The raw number is also hard to trade honestly. It swings every day as players wake up and go to sleep: on 7 December 2026 Counter-Strike 2's count moved 162.6% between its quietest and busiest hour, PUBG's 800.7%. A market on the raw count would pay whoever trades the clock. And it can be faked: free idle games have reached Steam's top 10 with half or more of their players being bots. Some jumps are even on a calendar: a free weekend or a big sale brings players in on a date the store shows in advance.
 
 ## Solution
 
@@ -44,6 +44,7 @@ PEAK is a perpetual market on the count itself. "Perpetual" means the position h
 - Joining the side that is already crowded costs a small premium, so an expected move is priced in before it happens.
 - A sudden jump of more than 30% in one hour is held until the next hour confirms it. That lets a real launch through and stops a one-hour bot burst. Free games need ten times more players than paid ones before they can be listed, because fake free accounts cost nothing.
 - The pool sets aside the most each position can win, so a winner is always paid.
+- New positions pause around a Steam event the store already shows: a free weekend, a discount of 50% or more, or a paid game going free-to-play. Each keeper votes a pause until a day after the event ends, at most two weeks ahead, and the program refuses new positions and fills while 2 of 3 votes are in the future. Closing, settling, liquidating and cancelling never pause. On 8 December 2026 it paused Cyberpunk 2077 (70% off) and GTA V Enhanced (50% off).
 
 ## Why Solana
 
